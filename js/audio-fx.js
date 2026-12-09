@@ -68,7 +68,9 @@ class SoundEngine {
     this.musicTimer = null;
     this.musicStep = 0;
     this.nextNoteTime = 0;
-    this.musicMode = 'menu'; // 'menu' (2 instrumentos) | 'game' (4 instrumentos)
+    this.musicMode = 'menu'; // 'menu' (suave) | 'game' (orquesta creciente)
+    this.gameLoopCount = 0;
+    this._noiseBuffer = null;
   }
 
   _initGraph() {
@@ -136,6 +138,7 @@ class SoundEngine {
     const nextMode = mode === 'game' ? 'game' : 'menu';
     if (this.musicMode === nextMode) return;
     this.musicMode = nextMode;
+    this.gameLoopCount = 0;
     // Reiniciar desde el inicio de la melodía únicamente al entrar a la partida
     if (nextMode === 'game') {
       this.musicStep = 0;
@@ -145,6 +148,19 @@ class SoundEngine {
     }
   }
 
+  _getNoiseBuffer() {
+    if (this._noiseBuffer || !this.ctx) return this._noiseBuffer;
+    const sampleRate = this.ctx.sampleRate;
+    const length = Math.floor(sampleRate * 0.25);
+    const buffer = this.ctx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this._noiseBuffer = buffer;
+    return buffer;
+  }
+
   _scheduleMusic() {
     if (!this.ctx || this.ctx.state !== 'running') return;
     if (this.muted || this.masterVolume <= 0 || this.musicVolume <= 0) {
@@ -152,53 +168,89 @@ class SoundEngine {
       return;
     }
 
-    // Velocidad constante para no reiniciar ni bajar el ritmo entre vueltas
-    const bpm = this.musicMode === 'game' ? 136 : 124;
+    // Menú constante a 124 BPM; en partida sube el frenetismo vuelta a vuelta sin bajar
+    const gameBpms = [132, 146, 160, 174, 186];
+    const bpm =
+      this.musicMode === 'game'
+        ? gameBpms[Math.min(this.gameLoopCount, gameBpms.length - 1)]
+        : 124;
     const eighthSec = 60 / bpm / 2;
 
     while (this.nextNoteTime < this.ctx.currentTime + 0.2) {
       const stepData = MOUNTAIN_KING_STEPS[this.musicStep];
+      const t = this.nextNoteTime;
+
       if (stepData) {
-        // Instrumento 1: Melodía principal
+        // 1. Melodía principal (pizzicato / madera)
         if (stepData.m && NOTE_FREQ[stepData.m]) {
           this._playMusicVoice(
             NOTE_FREQ[stepData.m],
-            this.nextNoteTime,
+            t,
             eighthSec * (stepData.dur || 0.85),
             0.22,
             'triangle'
           );
         }
-        // Instrumento 2: Bajo pizzicato
+        // 2. Bajo profundo
         if (stepData.b && NOTE_FREQ[stepData.b]) {
           this._playMusicVoice(
             NOTE_FREQ[stepData.b],
-            this.nextNoteTime,
-            eighthSec * 1.1,
+            t,
+            eighthSec * 1.15,
             0.28,
             'sine'
           );
         }
       }
 
-      // Instrumentos adicionales exclusivos durante la partida
+      // En partida se suman capas de instrumentos y velocidad creciente
       if (this.musicMode === 'game') {
-        // Instrumento 3: Cuerda/armónico agudo en contratiempo o acento
-        if (stepData?.m && NOTE_FREQ[stepData.m]) {
-          this._playMusicVoice(
-            NOTE_FREQ[stepData.m] * 2,
-            this.nextNoteTime,
-            eighthSec * 0.45,
-            0.075,
-            'sawtooth'
-          );
+        const loop = this.gameLoopCount;
+        const stepInBar = this.musicStep % 8;
+
+        // 3. Piano armónico (en tiempos fuertes 1 y 3)
+        if (stepData?.b && NOTE_FREQ[stepData.b]) {
+          this._playPianoNote(NOTE_FREQ[stepData.b] * 2, t, eighthSec * 1.7, 0.14);
+          this._playPianoNote(NOTE_FREQ[stepData.b] * 3, t, eighthSec * 1.5, 0.08);
         }
-        // Instrumento 4: Pulso percusivo en cada tiempo fuerte (cada 2 corcheas)
-        if (this.musicStep % 2 === 0) {
-          this._playPercPulse(
-            this.nextNoteTime,
-            this.musicStep % 4 === 0 ? 0.14 : 0.07
-          );
+        if (stepData?.m && NOTE_FREQ[stepData.m]) {
+          this._playPianoNote(NOTE_FREQ[stepData.m], t, eighthSec * 0.9, 0.12);
+        }
+
+        // 4. Tambores: Bombo en tiempos 1 y 3, Caja en tiempos 2 y 4
+        if (stepInBar === 0 || stepInBar === 4) {
+          this._playKick(t, loop >= 2 ? 0.28 : 0.22);
+        }
+        if (stepInBar === 2 || stepInBar === 6) {
+          this._playSnare(t, loop >= 2 ? 0.14 : 0.1);
+        }
+
+        // Vuelta 1+: Se suman cuerdas agudas (violines filtrados) y hi-hat
+        if (loop >= 1) {
+          if (stepData?.m && NOTE_FREQ[stepData.m]) {
+            this._playStringSection(
+              NOTE_FREQ[stepData.m] * 2,
+              t,
+              eighthSec * (stepData.dur || 0.9),
+              0.085
+            );
+          }
+          this._playHiHat(t, stepInBar % 2 === 0 ? 0.045 : 0.025);
+        }
+
+        // Vuelta 2+: Se suman metales / refuerzo grave y redoble al final de frase
+        if (loop >= 2) {
+          if (stepData?.m && NOTE_FREQ[stepData.m] && stepInBar % 2 === 0) {
+            this._playStringSection(
+              NOTE_FREQ[stepData.m] * 0.5,
+              t,
+              eighthSec * 0.95,
+              0.09
+            );
+          }
+          if (this.musicStep >= 60 && this.musicStep % 1 === 0) {
+            this._playSnare(t, 0.12);
+          }
         }
       }
 
@@ -206,24 +258,109 @@ class SoundEngine {
       this.musicStep += 1;
       if (this.musicStep >= MOUNTAIN_KING_STEPS.length) {
         this.musicStep = 0;
+        if (this.musicMode === 'game') {
+          this.gameLoopCount += 1;
+        }
       }
     }
   }
 
-  _playPercPulse(time, peakGain) {
+  _playPianoNote(freq, time, duration, peakGain) {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(140, time);
-    osc.frequency.exponentialRampToValueAtTime(48, time + 0.055);
+    osc.frequency.setValueAtTime(freq, time);
 
-    gain.gain.setValueAtTime(peakGain, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.065);
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(peakGain, time + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + Math.max(0.09, duration));
 
     osc.connect(gain);
     gain.connect(this.musicGain);
     osc.start(time);
-    osc.stop(time + 0.07);
+    osc.stop(time + Math.max(0.11, duration + 0.02));
+  }
+
+  _playStringSection(freq, time, duration, peakGain) {
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, time);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1600, time);
+
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(peakGain, time + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + Math.max(0.08, duration));
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(time);
+    osc.stop(time + Math.max(0.1, duration + 0.02));
+  }
+
+  _playKick(time, peakGain) {
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(135, time);
+    osc.frequency.exponentialRampToValueAtTime(42, time + 0.09);
+
+    gain.gain.setValueAtTime(peakGain, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+
+    osc.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(time);
+    osc.stop(time + 0.13);
+  }
+
+  _playSnare(time, peakGain) {
+    const buffer = this._getNoiseBuffer();
+    if (!buffer) return;
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1900, time);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(peakGain, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.085);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    src.start(time);
+    src.stop(time + 0.095);
+  }
+
+  _playHiHat(time, peakGain) {
+    const buffer = this._getNoiseBuffer();
+    if (!buffer) return;
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(6500, time);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(peakGain, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.035);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    src.start(time);
+    src.stop(time + 0.04);
   }
 
   _playMusicVoice(freq, time, duration, peakGain, type) {
