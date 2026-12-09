@@ -36,6 +36,7 @@ const dom = {
   sliderMusicVolume: document.getElementById('slider-music-volume'),
   valSfxVolume: document.getElementById('val-sfx-volume'),
   valMusicVolume: document.getElementById('val-music-volume'),
+  btnClearCache: document.getElementById('btn-clear-cache'),
   toastContainer: document.getElementById('toast-container'),
 
   // Vistas
@@ -898,6 +899,34 @@ function bindEvents() {
     dom.audioMixerPopover.classList.toggle('hidden');
   });
 
+  dom.btnClearCache.addEventListener('click', async () => {
+    AudioFX.playClick();
+    dom.btnClearCache.disabled = true;
+    showToast('Limpiando caché y actualizando...', 'info');
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      await Promise.all([
+        fetch('./index.html', { cache: 'reload' }),
+        fetch('./css/main.css', { cache: 'reload' }),
+        fetch('./css/animations.css', { cache: 'reload' }),
+        fetch('./js/ui-controller.js', { cache: 'reload' }),
+        fetch('./js/game-engine.js', { cache: 'reload' }),
+        fetch('./js/audio-fx.js', { cache: 'reload' })
+      ]).catch(() => {});
+    } catch {
+      // Continuar con recarga aunque falle algún permiso de caché
+    }
+    const cleanUrl = `${window.location.origin}${window.location.pathname}?v=${Date.now()}`;
+    window.location.replace(cleanUrl);
+  });
+
   document.addEventListener('click', (e) => {
     if (
       !dom.audioMixerPopover.classList.contains('hidden') &&
@@ -1099,7 +1128,38 @@ function bindEvents() {
   setupTiltEffect();
 }
 
+function normalizeViewportScale() {
+  // Medir el tamaño base real del sistema/navegador (estándar = 16px)
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;visibility:hidden;font-size:medium;line-height:1;';
+  probe.textContent = 'M';
+  document.body.appendChild(probe);
+  const mediumPx = parseFloat(getComputedStyle(probe).fontSize) || 16;
+  probe.remove();
+
+  // Compensar si el usuario tiene letra grande o accesibilidad en móvil/navegador
+  const fontComp = Math.max(0.55, Math.min(1.1, 16 / mediumPx));
+
+  // Ajustar suavemente si el zoom o la pantalla reducen la altura útil
+  const vh = window.visualViewport?.height || window.innerHeight;
+  const fitScale = vh < 740 ? Math.max(0.76, vh / 740) : 1;
+
+  // Compensar zoom táctil si existiera
+  const vvScale = window.visualViewport?.scale || 1;
+  const zoomComp = vvScale > 1.02 ? Math.max(0.65, 1 / vvScale) : 1;
+
+  const finalPx = (16 * fontComp * fitScale * zoomComp).toFixed(2);
+  document.documentElement.style.fontSize = `${finalPx}px`;
+}
+
 async function bootstrap() {
+  normalizeViewportScale();
+  window.addEventListener('resize', normalizeViewportScale, { passive: true });
+  window.visualViewport?.addEventListener('resize', normalizeViewportScale, { passive: true });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
   bindEvents();
   try {
     await initAuth();
