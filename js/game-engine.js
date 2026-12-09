@@ -242,6 +242,30 @@ export const GameEngine = {
     });
   },
 
+  async kickParticipant(roomId, targetUid) {
+    const uid = this.getCurrentUid();
+    if (!uid || !roomId || !targetUid || targetUid === uid) return;
+
+    const roomRef = doc(db, 'rooms', roomId);
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(roomRef);
+      if (!snap.exists()) throw new Error('La sala ya no existe.');
+      const data = snap.data();
+
+      if (data.hostUid !== uid) {
+        throw new Error('Solo el anfitrión puede eliminar participantes.');
+      }
+
+      const players = { ...(data.players || {}) };
+      delete players[targetUid];
+      const spectators = { ...(data.spectators || {}) };
+      delete spectators[targetUid];
+      const playerOrder = (data.playerOrder || []).filter((id) => id !== targetUid);
+
+      tx.update(roomRef, { players, spectators, playerOrder });
+    });
+  },
+
   subscribeToRoom(roomId, onUpdate, onDeleted, onError) {
     if (this.unsubscribeRoom) {
       this.unsubscribeRoom();

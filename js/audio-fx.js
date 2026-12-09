@@ -75,7 +75,7 @@ class SoundEngine {
     this.musicTimer = null;
     this.musicStep = 0;
     this.nextNoteTime = 0;
-    this.musicLoopCount = 0;
+    this.musicMode = 'menu'; // 'menu' (2 instrumentos) | 'game' (4 instrumentos)
   }
 
   _initGraph() {
@@ -139,6 +139,19 @@ class SoundEngine {
     this.musicTimer = setInterval(() => this._scheduleMusic(), 80);
   }
 
+  setMusicMode(mode) {
+    const nextMode = mode === 'game' ? 'game' : 'menu';
+    if (this.musicMode === nextMode) return;
+    this.musicMode = nextMode;
+    // Reiniciar desde el inicio de la melodía únicamente al entrar a la partida
+    if (nextMode === 'game') {
+      this.musicStep = 0;
+      if (this.ctx) {
+        this.nextNoteTime = this.ctx.currentTime + 0.05;
+      }
+    }
+  }
+
   _scheduleMusic() {
     if (!this.ctx || this.ctx.state !== 'running') return;
     if (this.muted || this.masterVolume <= 0 || this.musicVolume <= 0) {
@@ -146,13 +159,14 @@ class SoundEngine {
       return;
     }
 
-    // Sube levemente el tempo en cada vuelta como la obra original, luego reinicia suave
-    const baseBpm = 124 + Math.min(36, (this.musicLoopCount % 4) * 10);
-    const eighthSec = 60 / baseBpm / 2;
+    // Velocidad constante para no reiniciar ni bajar el ritmo entre vueltas
+    const bpm = this.musicMode === 'game' ? 136 : 124;
+    const eighthSec = 60 / bpm / 2;
 
     while (this.nextNoteTime < this.ctx.currentTime + 0.2) {
       const stepData = MOUNTAIN_KING_STEPS[this.musicStep];
       if (stepData) {
+        // Instrumento 1: Melodía principal
         if (stepData.m && NOTE_FREQ[stepData.m]) {
           this._playMusicVoice(
             NOTE_FREQ[stepData.m],
@@ -162,6 +176,7 @@ class SoundEngine {
             'triangle'
           );
         }
+        // Instrumento 2: Bajo pizzicato
         if (stepData.b && NOTE_FREQ[stepData.b]) {
           this._playMusicVoice(
             NOTE_FREQ[stepData.b],
@@ -173,13 +188,49 @@ class SoundEngine {
         }
       }
 
+      // Instrumentos adicionales exclusivos durante la partida
+      if (this.musicMode === 'game') {
+        // Instrumento 3: Cuerda/armónico agudo en contratiempo o acento
+        if (stepData?.m && NOTE_FREQ[stepData.m]) {
+          this._playMusicVoice(
+            NOTE_FREQ[stepData.m] * 2,
+            this.nextNoteTime,
+            eighthSec * 0.45,
+            0.075,
+            'sawtooth'
+          );
+        }
+        // Instrumento 4: Pulso percusivo en cada tiempo fuerte (cada 2 corcheas)
+        if (this.musicStep % 2 === 0) {
+          this._playPercPulse(
+            this.nextNoteTime,
+            this.musicStep % 4 === 0 ? 0.14 : 0.07
+          );
+        }
+      }
+
       this.nextNoteTime += eighthSec;
       this.musicStep += 1;
       if (this.musicStep >= MOUNTAIN_KING_STEPS.length) {
         this.musicStep = 0;
-        this.musicLoopCount += 1;
       }
     }
+  }
+
+  _playPercPulse(time, peakGain) {
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(140, time);
+    osc.frequency.exponentialRampToValueAtTime(48, time + 0.055);
+
+    gain.gain.setValueAtTime(peakGain, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.065);
+
+    osc.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(time);
+    osc.stop(time + 0.07);
   }
 
   _playMusicVoice(freq, time, duration, peakGain, type) {
@@ -259,6 +310,7 @@ class SoundEngine {
   }
 
   playClick() {
+    this.vibrate(12);
     const ctx = this._ensureContext();
     if (!ctx) return;
 
@@ -279,6 +331,7 @@ class SoundEngine {
   }
 
   playDeal() {
+    this.vibrate([20, 30, 20]);
     const ctx = this._ensureContext();
     if (!ctx) return;
 
@@ -318,7 +371,7 @@ class SoundEngine {
   }
 
   playVote() {
-    this.vibrate([30]);
+    this.vibrate([35, 25, 45]);
     const ctx = this._ensureContext();
     if (!ctx) return;
 
@@ -363,6 +416,7 @@ class SoundEngine {
   }
 
   playError() {
+    this.vibrate([40, 30, 40]);
     const ctx = this._ensureContext();
     if (!ctx) return;
 

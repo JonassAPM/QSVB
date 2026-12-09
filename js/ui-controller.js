@@ -53,10 +53,14 @@ const dom = {
   btnJoinRoom: document.getElementById('btn-join-room'),
 
   // Waiting
+  waitingLayout: document.querySelector('.waiting-layout'),
   waitingRoomCode: document.getElementById('waiting-room-code'),
   btnCopyCode: document.getElementById('btn-copy-code'),
   waitingSeats: document.getElementById('waiting-seats'),
   waitingSpectatorsInfo: document.getElementById('waiting-spectators-info'),
+  waitingVotersList: document.getElementById('waiting-voters-list'),
+  waitingHostConfig: document.getElementById('waiting-host-config'),
+  waitingDeckCard: document.getElementById('waiting-deck-card'),
   selectTargetScore: document.getElementById('select-target-score'),
   selectDebateDuration: document.getElementById('select-debate-duration'),
   chkAllowSpectators: document.getElementById('chk-allow-spectators'),
@@ -203,13 +207,51 @@ function renderWaitingView(room) {
   if (room.allowSpectators) {
     dom.waitingSpectatorsInfo.classList.remove('hidden');
     dom.waitingSpectatorsInfo.textContent = isSpectator
-      ? `Votantes en sala: ${spectatorCount} (entraste como votante)`
+      ? `Votantes en sala: ${spectatorCount} · Entraste como votante`
       : `Votantes permitidos · Conectados: ${spectatorCount}`;
   } else {
     dom.waitingSpectatorsInfo.classList.add('hidden');
   }
 
-  dom.btnOpenDeckWaiting.classList.toggle('hidden', isSpectator);
+  // Lista de votantes con opción de expulsar para el anfitrión
+  if (isHost && spectatorCount > 0) {
+    dom.waitingVotersList.classList.remove('hidden');
+    const voterChips = Object.values(room.spectators || {}).map((sp) => {
+      const chip = document.createElement('span');
+      chip.className = 'voter-chip';
+
+      const vName = document.createElement('span');
+      vName.textContent = sp.name;
+
+      const kickBtn = document.createElement('button');
+      kickBtn.type = 'button';
+      kickBtn.className = 'voter-kick-x';
+      kickBtn.title = `Eliminar a ${sp.name}`;
+      kickBtn.textContent = '×';
+      kickBtn.addEventListener('click', async () => {
+        AudioFX.playClick();
+        try {
+          await GameEngine.kickParticipant(room.roomId, sp.uid);
+          showToast(`${sp.name} fue eliminado de la sala`, 'info');
+        } catch (err) {
+          AudioFX.playError();
+          showToast(err.message, 'error');
+        }
+      });
+
+      chip.append(vName, kickBtn);
+      return chip;
+    });
+    dom.waitingVotersList.replaceChildren(...voterChips);
+  } else {
+    dom.waitingVotersList.classList.add('hidden');
+  }
+
+  // Solo el anfitrión ve la configuración de la partida y el gestor de mazo
+  dom.waitingHostConfig.classList.toggle('hidden', !isHost);
+  dom.waitingDeckCard.classList.toggle('hidden', !isHost);
+  dom.waitingLayout.classList.toggle('single-column', !isHost);
+  dom.btnStartGame.classList.toggle('hidden', !isHost);
 
   if (order.length > state.lastPlayerCount && state.lastPlayerCount > 0) {
     AudioFX.playDeal();
@@ -246,11 +288,30 @@ function renderWaitingView(room) {
     }
 
     seat.append(avatar, name, badge);
+
+    if (isHost && player && player.uid !== room.hostUid) {
+      const kickBtn = document.createElement('button');
+      kickBtn.type = 'button';
+      kickBtn.className = 'seat-kick-btn';
+      kickBtn.textContent = 'Expulsar';
+      kickBtn.addEventListener('click', async () => {
+        AudioFX.playClick();
+        try {
+          await GameEngine.kickParticipant(room.roomId, player.uid);
+          showToast(`${player.name} fue eliminado de la sala`, 'info');
+        } catch (err) {
+          AudioFX.playError();
+          showToast(err.message, 'error');
+        }
+      });
+      seat.appendChild(kickBtn);
+    }
+
     seatNodes.push(seat);
   }
   dom.waitingSeats.replaceChildren(...seatNodes);
 
-  // Configuración de partida
+  // Configuración de partida (solo host)
   dom.selectTargetScore.value = String(room.targetScore || 5);
   dom.selectDebateDuration.value = String(room.debateDuration ?? 60);
   dom.chkAllowSpectators.checked = Boolean(room.allowSpectators);
@@ -260,12 +321,10 @@ function renderWaitingView(room) {
 
   const readyToStart = order.length === 3 && (room.deck || []).length >= 5;
   dom.btnStartGame.disabled = !isHost || !readyToStart;
-  if (!isHost) {
-    dom.btnStartGame.textContent = 'Esperando al anfitrión...';
-  } else if (order.length < 3) {
-    dom.btnStartGame.textContent = `Abrir el Bar (Esperando ${order.length}/3)`;
+  if (order.length < 3) {
+    dom.btnStartGame.textContent = `Esperando jugadores · ${order.length}/3`;
   } else {
-    dom.btnStartGame.textContent = 'Abrir el Bar (Iniciar Partida)';
+    dom.btnStartGame.textContent = 'Abrir el Bar';
   }
 }
 
@@ -338,7 +397,7 @@ function renderGameView(room) {
 
     const pName = document.createElement('span');
     pName.className = 'table-player-name';
-    pName.textContent = uid === myUid ? `${p.name} (Tú)` : p.name;
+    pName.textContent = uid === myUid ? `${p.name} · Tú` : p.name;
 
     const pPts = document.createElement('span');
     pPts.className = 'score-chip-pts';
@@ -724,7 +783,18 @@ function enterRoom(roomId) {
   GameEngine.subscribeToRoom(
     roomId,
     (roomData) => {
+      const myUid = GameEngine.getCurrentUid();
+      const stillInRoom =
+        Boolean(roomData.players?.[myUid]) || Boolean(roomData.spectators?.[myUid]);
+      if (!stillInRoom) {
+        AudioFX.playError();
+        exitToLobby('Fuiste retirado de la sala por el anfitrión.');
+        return;
+      }
+
       state.roomData = roomData;
+      AudioFX.setMusicMode(roomData.status === 'playing' ? 'game' : 'menu');
+
       const showPillInGame =
         roomData.status === 'playing' && Boolean(roomData.allowSpectators);
       dom.btnRoomPill.classList.toggle('hidden', !showPillInGame);
@@ -757,6 +827,7 @@ function enterRoom(roomId) {
 function exitToLobby(notice = null) {
   clearTimers();
   GameEngine.stopListening();
+  AudioFX.setMusicMode('menu');
   state.roomId = null;
   state.roomData = null;
   state.lastPhaseKey = null;
@@ -964,7 +1035,7 @@ function bindEvents() {
     if (!file) return;
     try {
       const count = await DeckManager.importDeckJSON(state.roomId, file);
-      showToast(`Mazo importado (${count} cartas)`, 'success');
+      showToast(`Mazo importado · ${count} cartas`, 'success');
     } catch (err) {
       showToast(err.message, 'error');
     }

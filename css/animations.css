@@ -181,6 +181,62 @@
   animation: toastIn 0.3s var(--ease-spring) forwards;
 }
 
+/* Entrada con rebote para modales flotantes */
+@keyframes modalPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.modal-backdrop:not(.hidden) .modal-panel {
+  animation: modalPopIn 0.32s var(--ease-spring) forwards;
+}
+
+/* Entrada escalonada de tarjetas en mesa */
+@keyframes cardSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.table-player-card {
+  animation: cardSlideUp 0.4s var(--ease-spring) backwards;
+}
+.table-player-card:nth-child(2) { animation-delay: 0.07s; }
+.table-player-card:nth-child(3) { animation-delay: 0.14s; }
+
+/* Pulso sutil en la premisa durante el debate */
+@keyframes premiseAmbient {
+  0%, 100% {
+    box-shadow: var(--shadow-card);
+  }
+  50% {
+    box-shadow: var(--shadow-card), 0 0 26px -8px rgba(220, 38, 38, 0.28);
+  }
+}
+
+.premise-card {
+  animation: premiseAmbient 4s ease-in-out infinite;
+}
+
+/* Micro-rebote en botones al presionar */
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
 /* Respetar preferencia de movimiento reducido */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
