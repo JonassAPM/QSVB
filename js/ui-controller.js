@@ -1,0 +1,893 @@
+/**
+ * Controlador de Interfaz (UI) - ¿Quién sale vivo del bar?
+ * Renderizado 100% seguro del DOM (solo textContent / createElement, cero innerHTML).
+ */
+
+import { initAuth } from './firebase-config.js';
+import { CHARACTERS } from './default-deck.js';
+import { AudioFX } from './audio-fx.js';
+import { DeckManager } from './deck-manager.js';
+import { GameEngine } from './game-engine.js';
+
+const CIRCUMFERENCE = 2 * Math.PI * 24; // r=24 -> ~150.8
+
+const state = {
+  roomId: null,
+  roomData: null,
+  timerInterval: null,
+  hostPhaseTimeout: null,
+  lastPhaseKey: null,
+  lastPlayerCount: 0,
+  lastTickSecond: null,
+  editingCardId: null
+};
+
+const dom = {
+  banner: document.getElementById('global-status-banner'),
+  btnRoomPill: document.getElementById('btn-room-pill'),
+  topbarRoomCode: document.getElementById('topbar-room-code'),
+  btnMute: document.getElementById('btn-mute'),
+  toastContainer: document.getElementById('toast-container'),
+
+  // Vistas
+  views: {
+    lobby: document.getElementById('view-lobby'),
+    waiting: document.getElementById('view-waiting'),
+    game: document.getElementById('view-game'),
+    gameover: document.getElementById('view-gameover')
+  },
+
+  // Lobby
+  inputName: document.getElementById('input-player-name'),
+  inputCode: document.getElementById('input-room-code'),
+  btnCreateRoom: document.getElementById('btn-create-room'),
+  btnJoinRoom: document.getElementById('btn-join-room'),
+
+  // Waiting
+  waitingRoomCode: document.getElementById('waiting-room-code'),
+  btnCopyCode: document.getElementById('btn-copy-code'),
+  waitingSeats: document.getElementById('waiting-seats'),
+  selectTargetScore: document.getElementById('select-target-score'),
+  selectDebateDuration: document.getElementById('select-debate-duration'),
+  btnStartGame: document.getElementById('btn-start-game'),
+  btnLeaveWaiting: document.getElementById('btn-leave-waiting'),
+  waitingDeckCount: document.getElementById('waiting-deck-count'),
+  btnOpenDeckWaiting: document.getElementById('btn-open-deck-waiting'),
+
+  // Game
+  hudRoundLabel: document.getElementById('hud-round-label'),
+  hudPhaseBadge: document.getElementById('hud-phase-badge'),
+  hudScoreboard: document.getElementById('hud-scoreboard'),
+  btnOpenDeckGame: document.getElementById('btn-open-deck-game'),
+  gameDeckRemaining: document.getElementById('game-deck-remaining'),
+  timerContainer: document.getElementById('timer-container'),
+  timerSvgBox: document.getElementById('timer-svg-box'),
+  timerProgressCircle: document.getElementById('timer-progress-circle'),
+  timerSeconds: document.getElementById('timer-seconds'),
+  premiseText: document.getElementById('premise-text'),
+  phaseInstruction: document.getElementById('phase-instruction'),
+  btnGoVoting: document.getElementById('btn-go-voting'),
+
+  // Role Card
+  myRoleCard3d: document.getElementById('my-role-card-3d'),
+  myRoleFront: document.getElementById('my-role-front'),
+  myRoleTitle: document.getElementById('my-role-title'),
+  myRoleQuote: document.getElementById('my-role-quote'),
+  myRoleFocus: document.getElementById('my-role-focus'),
+  myRoleFlank: document.getElementById('my-role-flank'),
+
+  // Table & Action Panel
+  tablePlayersGrid: document.getElementById('table-players-grid'),
+  actionPanel: document.getElementById('action-panel'),
+
+  // Game Over
+  gameoverHeading: document.getElementById('gameover-heading'),
+  podiumStandings: document.getElementById('podium-standings'),
+  btnPlayAgain: document.getElementById('btn-play-again'),
+  btnBackLobby: document.getElementById('btn-back-lobby'),
+
+  // Deck Modal
+  modalDeck: document.getElementById('modal-deck'),
+  btnCloseDeckModal: document.getElementById('btn-close-deck-modal'),
+  inputNewCard: document.getElementById('input-new-card'),
+  btnAddCard: document.getElementById('btn-add-card'),
+  btnExportDeck: document.getElementById('btn-export-deck'),
+  inputImportDeck: document.getElementById('input-import-deck'),
+  deckCardsList: document.getElementById('deck-cards-list'),
+
+  // Edit Card Modal
+  modalEditCard: document.getElementById('modal-edit-card'),
+  btnCloseEditModal: document.getElementById('btn-close-edit-modal'),
+  inputEditCardText: document.getElementById('input-edit-card-text'),
+  btnSaveEditCard: document.getElementById('btn-save-edit-card')
+};
+
+function showToast(message, type = 'info') {
+  const toast = document.createElement('div');
+  toast.className = `toast-item ${type}`;
+  toast.textContent = message;
+  dom.toastContainer.appendChild(toast);
+  setTimeout(() => {
+    toast.remove();
+  }, 3400);
+}
+
+function showBanner(message, isError = false) {
+  dom.banner.textContent = message;
+  dom.banner.classList.toggle('error', isError);
+  dom.banner.classList.remove('hidden');
+}
+
+function hideBanner() {
+  dom.banner.classList.add('hidden');
+}
+
+function switchView(targetKey) {
+  Object.entries(dom.views).forEach(([key, el]) => {
+    el.classList.toggle('active', key === targetKey);
+  });
+}
+
+function clearTimers() {
+  if (state.timerInterval) {
+    clearInterval(state.timerInterval);
+    state.timerInterval = null;
+  }
+  if (state.hostPhaseTimeout) {
+    clearTimeout(state.hostPhaseTimeout);
+    state.hostPhaseTimeout = null;
+  }
+  state.lastTickSecond = null;
+}
+
+function copyRoomCode() {
+  if (!state.roomId) return;
+  navigator.clipboard?.writeText(state.roomId).then(
+    () => showToast(`Código ${state.roomId} copiado`, 'success'),
+    () => showToast('No se pudo copiar al portapapeles', 'error')
+  );
+}
+
+function updateMuteIcon() {
+  dom.btnMute.textContent = AudioFX.isMuted() ? 'Silencio' : 'Sonido';
+}
+
+/* ==========================================================================
+   RENDERIZADO DE VISTAS
+   ========================================================================== */
+
+function renderWaitingView(room) {
+  const myUid = GameEngine.getCurrentUid();
+  const isHost = room.hostUid === myUid;
+  const order = room.playerOrder || [];
+
+  dom.waitingRoomCode.textContent = room.roomId;
+  dom.waitingDeckCount.textContent = String((room.deck || []).length);
+
+  if (order.length > state.lastPlayerCount && state.lastPlayerCount > 0) {
+    AudioFX.playDeal();
+  }
+  state.lastPlayerCount = order.length;
+
+  // Renderizar 3 asientos
+  const seatNodes = [];
+  for (let i = 0; i < 3; i++) {
+    const pUid = order[i];
+    const player = pUid ? room.players[pUid] : null;
+
+    const seat = document.createElement('div');
+    seat.className = player ? 'bar-seat occupied seat-occupied' : 'bar-seat';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'seat-avatar';
+    avatar.textContent = player ? String(i + 1) : '-';
+
+    const name = document.createElement('div');
+    name.className = 'seat-name';
+    name.textContent = player ? player.name : `Asiento ${i + 1}`;
+
+    const badge = document.createElement('span');
+    if (player && player.uid === room.hostUid) {
+      badge.className = 'seat-badge host';
+      badge.textContent = 'Anfitrión';
+    } else if (player) {
+      badge.className = 'seat-badge';
+      badge.textContent = player.uid === myUid ? 'Tú' : 'Listo';
+    } else {
+      badge.className = 'seat-badge';
+      badge.textContent = 'Vacío';
+    }
+
+    seat.append(avatar, name, badge);
+    seatNodes.push(seat);
+  }
+  dom.waitingSeats.replaceChildren(...seatNodes);
+
+  // Configuración de partida
+  dom.selectTargetScore.value = String(room.targetScore || 5);
+  dom.selectDebateDuration.value = String(room.debateDuration ?? 60);
+  dom.selectTargetScore.disabled = !isHost;
+  dom.selectDebateDuration.disabled = !isHost;
+
+  const readyToStart = order.length === 3 && (room.deck || []).length >= 5;
+  dom.btnStartGame.disabled = !isHost || !readyToStart;
+  if (!isHost) {
+    dom.btnStartGame.textContent = 'Esperando al anfitrión...';
+  } else if (order.length < 3) {
+    dom.btnStartGame.textContent = `Abrir el Bar (Esperando ${order.length}/3)`;
+  } else {
+    dom.btnStartGame.textContent = 'Abrir el Bar (Iniciar Partida)';
+  }
+}
+
+function renderGameView(room) {
+  const myUid = GameEngine.getCurrentUid();
+  const isHost = room.hostUid === myUid;
+  const order = room.playerOrder || [];
+  const deck = room.deck || [];
+  const remainingCards = deck.filter((c) => !c.used).length;
+
+  dom.hudRoundLabel.textContent = `Ronda ${room.round} · Meta: ${room.targetScore} pts`;
+  dom.gameDeckRemaining.textContent = String(remainingCards);
+
+  const phaseLabels = {
+    dealing: 'Repartiendo Roles',
+    premise: 'Premisa en Mesa',
+    debate: 'Debate en la Barra',
+    voting: 'Votación Secreta',
+    verdict: 'Veredicto'
+  };
+  dom.hudPhaseBadge.textContent = phaseLabels[room.phase] || room.phase;
+
+  // Marcador superior
+  const scoreChips = order.map((uid) => {
+    const p = room.players[uid];
+    const chip = document.createElement('div');
+    chip.className = uid === myUid ? 'score-chip is-me' : 'score-chip';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = p.name;
+
+    const ptsSpan = document.createElement('span');
+    ptsSpan.className = 'score-chip-pts';
+    ptsSpan.textContent = String(p.score || 0);
+
+    chip.append(nameSpan, ptsSpan);
+    return chip;
+  });
+  dom.hudScoreboard.replaceChildren(...scoreChips);
+
+  // Tu carta de rol
+  const myPlayer = room.players[myUid];
+  const myRole = myPlayer?.roleId ? CHARACTERS[myPlayer.roleId] : null;
+  if (myRole) {
+    dom.myRoleFront.dataset.role = myRole.id;
+    dom.myRoleTitle.textContent = myRole.title;
+    dom.myRoleQuote.textContent = `"${myRole.guideQuote}"`;
+    dom.myRoleFocus.textContent = myRole.debateFocus;
+    dom.myRoleFlank.textContent = myRole.weakFlank;
+  }
+
+  // Tarjetas de los 3 jugadores en mesa
+  const tableCards = order.map((uid) => {
+    const p = room.players[uid];
+    const role = p.roleId ? CHARACTERS[p.roleId] : null;
+    const card = document.createElement('article');
+    card.className = `table-player-card ${role ? `role-${role.id}` : ''}`;
+
+    if (room.phase === 'verdict' && room.lastRoundWinner === uid) {
+      card.classList.add('winner-highlight');
+    }
+
+    const head = document.createElement('div');
+    head.className = 'table-player-head';
+
+    const pName = document.createElement('span');
+    pName.className = 'table-player-name';
+    pName.textContent = uid === myUid ? `${p.name} (Tú)` : p.name;
+
+    const pPts = document.createElement('span');
+    pPts.className = 'score-chip-pts';
+    pPts.textContent = `${p.score || 0} pts`;
+
+    head.append(pName, pPts);
+
+    const pRole = document.createElement('div');
+    pRole.className = 'table-player-role';
+    pRole.textContent =
+      room.phase === 'dealing'
+        ? 'Identidad oculta...'
+        : role
+          ? role.title
+          : '-';
+
+    const pFlank = document.createElement('p');
+    pFlank.className = 'table-player-flank';
+    pFlank.textContent =
+      room.phase === 'dealing'
+        ? 'Esperando revelación en la barra.'
+        : role
+          ? `Flanco débil: ${role.weakFlank}`
+          : '';
+
+    card.append(head, pRole, pFlank);
+    return card;
+  });
+  dom.tablePlayersGrid.replaceChildren(...tableCards);
+
+  // Premisa e instrucciones
+  if (room.phase === 'dealing') {
+    dom.premiseText.textContent = 'Barajando personalidades históricas...';
+    dom.phaseInstruction.textContent = 'Prepárate para defender lo indefendible.';
+    dom.btnGoVoting.classList.add('hidden');
+  } else {
+    dom.premiseText.textContent = room.currentPremise?.text || '';
+  }
+
+  // Manejar transiciones de fase (animaciones + timers)
+  const phaseKey = `${room.round}_${room.phase}`;
+  if (state.lastPhaseKey !== phaseKey) {
+    state.lastPhaseKey = phaseKey;
+    clearTimers();
+    onPhaseEntered(room, isHost);
+  }
+
+  // Renderizado continuo del panel de acción en voting / verdict
+  renderActionPanel(room);
+}
+
+function onPhaseEntered(room, isHost) {
+  dom.timerContainer.classList.add('hidden');
+  dom.btnGoVoting.classList.add('hidden');
+
+  if (room.phase === 'dealing') {
+    dom.myRoleCard3d.classList.remove('is-flipped');
+    dom.myRoleCard3d.classList.add('animate-deal-shake');
+    AudioFX.playDeal();
+
+    setTimeout(() => {
+      dom.myRoleCard3d.classList.remove('animate-deal-shake');
+      dom.myRoleCard3d.classList.add('is-flipped');
+    }, 1000);
+
+    if (isHost) {
+      state.hostPhaseTimeout = setTimeout(() => {
+        GameEngine.advancePhase(room.roomId, 'dealing', 'premise', 5000);
+      }, 4000);
+    }
+    return;
+  }
+
+  dom.myRoleCard3d.classList.add('is-flipped');
+
+  if (room.phase === 'premise') {
+    dom.premiseText.classList.remove('animate-premise-drop');
+    void dom.premiseText.offsetWidth;
+    dom.premiseText.classList.add('animate-premise-drop');
+    dom.phaseInstruction.textContent = 'Lee la premisa y asume tu papel.';
+    AudioFX.playDeal();
+
+    if (isHost) {
+      state.hostPhaseTimeout = setTimeout(() => {
+        const durationMs =
+          room.debateDuration > 0 ? room.debateDuration * 1000 : null;
+        GameEngine.advancePhase(room.roomId, 'premise', 'debate', durationMs);
+      }, 5000);
+    }
+    return;
+  }
+
+  if (room.phase === 'debate') {
+    dom.phaseInstruction.textContent = '¡Debatan! Ataca las hipocresías de los demás.';
+    if (isHost) {
+      dom.btnGoVoting.classList.remove('hidden');
+    }
+
+    if (room.debateDuration > 0 && room.phaseEndsAt) {
+      dom.timerContainer.classList.remove('hidden');
+      startCountdownTimer(room.debateDuration, room.phaseEndsAt, () => {
+        if (isHost) {
+          GameEngine.advancePhase(room.roomId, 'debate', 'voting', null);
+        }
+      });
+    }
+    return;
+  }
+
+  if (room.phase === 'voting') {
+    dom.phaseInstruction.textContent = 'Vota en secreto por quien mejor defendió su papel.';
+    return;
+  }
+
+  if (room.phase === 'verdict') {
+    dom.phaseInstruction.textContent = 'Veredicto de la ronda';
+    if (room.lastRoundWinner) {
+      AudioFX.playWinChord();
+    } else {
+      AudioFX.playError();
+    }
+
+    if (isHost) {
+      state.hostPhaseTimeout = setTimeout(() => {
+        GameEngine.startRound(room.roomId);
+      }, 8000);
+    }
+  }
+}
+
+function startCountdownTimer(totalSeconds, endsAt, onComplete) {
+  const update = () => {
+    const remainingMs = Math.max(0, endsAt - Date.now());
+    const secs = Math.ceil(remainingMs / 1000);
+    dom.timerSeconds.textContent = String(secs);
+
+    const ratio = Math.max(0, Math.min(1, remainingMs / (totalSeconds * 1000)));
+    dom.timerProgressCircle.style.strokeDashoffset = String(
+      CIRCUMFERENCE * (1 - ratio)
+    );
+
+    const isUrgent = secs <= 10 && secs > 0;
+    dom.timerProgressCircle.classList.toggle('urgent', isUrgent);
+    dom.timerSvgBox.classList.toggle('timer-urgent', isUrgent);
+
+    if (secs <= 5 && secs > 0 && state.lastTickSecond !== secs) {
+      state.lastTickSecond = secs;
+      AudioFX.playTick();
+      if (secs === 5) AudioFX.vibrate([50, 50, 100]);
+    }
+
+    if (remainingMs <= 0) {
+      clearInterval(state.timerInterval);
+      state.timerInterval = null;
+      onComplete();
+    }
+  };
+
+  update();
+  state.timerInterval = setInterval(update, 250);
+}
+
+function renderActionPanel(room) {
+  const myUid = GameEngine.getCurrentUid();
+
+  if (room.phase !== 'voting' && room.phase !== 'verdict') {
+    dom.actionPanel.classList.add('hidden');
+    return;
+  }
+
+  dom.actionPanel.classList.remove('hidden');
+
+  if (room.phase === 'voting') {
+    const votes = room.votes || {};
+    const myVote = votes[myUid];
+    const votesCount = Object.keys(votes).length;
+
+    const title = document.createElement('h3');
+    title.className = 'modal-title';
+    title.textContent = myVote
+      ? 'Tu voto ha sido sellado'
+      : '¿Quién sobrevivió mejor al debate?';
+
+    const subtitle = document.createElement('p');
+    subtitle.className = 'hero-subtitle';
+    subtitle.textContent = `${votesCount}/3 votos listos...`;
+
+    const grid = document.createElement('div');
+    grid.className = 'vote-options-grid';
+
+    const others = (room.playerOrder || []).filter((uid) => uid !== myUid);
+    others.forEach((targetUid) => {
+      const targetPlayer = room.players[targetUid];
+      const role = targetPlayer?.roleId ? CHARACTERS[targetPlayer.roleId] : null;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className =
+        myVote === targetUid
+          ? 'vote-candidate-btn selected'
+          : 'vote-candidate-btn';
+      btn.disabled = Boolean(myVote);
+
+      const nameEl = document.createElement('strong');
+      nameEl.textContent = targetPlayer?.name || 'Jugador';
+
+      const roleEl = document.createElement('span');
+      roleEl.className = 'form-label';
+      roleEl.textContent = role ? role.title : '';
+
+      btn.append(nameEl, roleEl);
+
+      if (myVote === targetUid) {
+        const stamp = document.createElement('span');
+        stamp.className = 'vote-stamp-badge vote-stamp';
+        stamp.textContent = 'VOTO REGISTRADO';
+        btn.appendChild(stamp);
+      }
+
+      btn.addEventListener('click', async () => {
+        try {
+          AudioFX.playVote();
+          await GameEngine.castVote(room.roomId, targetUid);
+        } catch (err) {
+          AudioFX.playError();
+          showToast(err.message, 'error');
+        }
+      });
+
+      grid.appendChild(btn);
+    });
+
+    dom.actionPanel.replaceChildren(title, subtitle, grid);
+    return;
+  }
+
+  // Fase verdict
+  const winnerUid = room.lastRoundWinner;
+  const winner = winnerUid ? room.players[winnerUid] : null;
+
+  const title = document.createElement('h3');
+  title.className = 'modal-title';
+  title.textContent = winner
+    ? `${winner.name} gana +1 punto de supervivencia`
+    : 'Triple empate: nadie sobrevivió a este argumento';
+
+  const subtitle = document.createElement('p');
+  subtitle.className = 'hero-subtitle';
+  subtitle.textContent = winner
+    ? 'La siguiente ronda comenzará en unos segundos...'
+    : 'La carta se quema y nadie suma puntos.';
+
+  const list = document.createElement('div');
+  list.className = 'verdict-votes-list';
+
+  const votesEntries = Object.entries(room.lastRoundVotes || {});
+  votesEntries.forEach(([voterUid, targetUid], idx) => {
+    const row = document.createElement('div');
+    row.className = 'verdict-vote-row vote-reveal-item';
+    row.style.animationDelay = `${idx * 0.8}s`;
+
+    const left = document.createElement('span');
+    left.textContent = `${room.players[voterUid]?.name || 'Jugador'} votó por`;
+
+    const right = document.createElement('strong');
+    right.textContent = room.players[targetUid]?.name || 'Jugador';
+
+    row.append(left, right);
+    list.appendChild(row);
+  });
+
+  dom.actionPanel.replaceChildren(title, subtitle, list);
+}
+
+function renderGameOverView(room) {
+  clearTimers();
+  AudioFX.playWinChord();
+
+  const myUid = GameEngine.getCurrentUid();
+  const isHost = room.hostUid === myUid;
+
+  const sortedPlayers = (room.playerOrder || [])
+    .map((uid) => room.players[uid])
+    .filter(Boolean)
+    .sort((a, b) => (b.score || 0) - (a.score || 0));
+
+  dom.gameoverHeading.textContent = sortedPlayers[0]?.name || 'Ganador';
+
+  const rows = sortedPlayers.map((p, idx) => {
+    const row = document.createElement('div');
+    row.className = idx === 0 ? 'standing-row first' : 'standing-row';
+
+    const left = document.createElement('span');
+    left.textContent = `${idx + 1}. ${p.name}`;
+
+    const right = document.createElement('strong');
+    right.className = 'score-chip-pts';
+    right.textContent = `${p.score || 0} pts`;
+
+    row.append(left, right);
+    return row;
+  });
+
+  dom.podiumStandings.replaceChildren(...rows);
+  dom.btnPlayAgain.classList.toggle('hidden', !isHost);
+}
+
+function renderDeckModalList() {
+  const deck = state.roomData?.deck || [];
+  const items = deck.map((card) => {
+    const row = document.createElement('div');
+    row.className = card.used ? 'deck-item used' : 'deck-item';
+
+    const text = document.createElement('p');
+    text.className = 'deck-item-text';
+    text.textContent = card.text;
+
+    const actions = document.createElement('div');
+    actions.className = 'deck-item-actions';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn btn-secondary btn-sm';
+    editBtn.textContent = 'Editar';
+    editBtn.addEventListener('click', () => {
+      state.editingCardId = card.id;
+      dom.inputEditCardText.value = card.text;
+      dom.modalEditCard.classList.remove('hidden');
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn btn-danger btn-sm';
+    delBtn.textContent = 'Borrar';
+    delBtn.addEventListener('click', async () => {
+      try {
+        await DeckManager.deleteCard(state.roomId, card.id);
+        showToast('Carta eliminada', 'info');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    actions.append(editBtn, delBtn);
+    row.append(text, actions);
+    return row;
+  });
+
+  dom.deckCardsList.replaceChildren(...items);
+}
+
+/* ==========================================================================
+   SUSCRIPCIÓN A SALA Y EVENTOS
+   ========================================================================== */
+
+function enterRoom(roomId) {
+  state.roomId = roomId;
+  state.lastPhaseKey = null;
+  state.lastPlayerCount = 0;
+
+  dom.topbarRoomCode.textContent = roomId;
+  dom.btnRoomPill.classList.remove('hidden');
+
+  GameEngine.subscribeToRoom(
+    roomId,
+    (roomData) => {
+      state.roomData = roomData;
+      if (roomData.status === 'waiting') {
+        switchView('waiting');
+        renderWaitingView(roomData);
+      } else if (roomData.status === 'gameover') {
+        switchView('gameover');
+        renderGameOverView(roomData);
+      } else {
+        switchView('game');
+        renderGameView(roomData);
+      }
+
+      if (!dom.modalDeck.classList.contains('hidden')) {
+        renderDeckModalList();
+      }
+    },
+    () => {
+      exitToLobby('La sala fue cerrada por el anfitrión.');
+    },
+    (err) => {
+      showToast(`Error de sincronización: ${err.message}`, 'error');
+    }
+  );
+}
+
+function exitToLobby(notice = null) {
+  clearTimers();
+  GameEngine.stopListening();
+  state.roomId = null;
+  state.roomData = null;
+  state.lastPhaseKey = null;
+  dom.btnRoomPill.classList.add('hidden');
+  dom.modalDeck.classList.add('hidden');
+  dom.modalEditCard.classList.add('hidden');
+  switchView('lobby');
+  if (notice) showToast(notice, 'info');
+}
+
+function setupTiltEffect() {
+  const card = dom.myRoleCard3d;
+  card.addEventListener('mousemove', (e) => {
+    if (!card.classList.contains('is-flipped')) return;
+    const rect = card.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    card.style.transform = `rotateY(180deg) rotateX(${(-y * 8).toFixed(2)}deg) rotateZ(${(x * 3).toFixed(2)}deg)`;
+  });
+  card.addEventListener('mouseleave', () => {
+    if (card.classList.contains('is-flipped')) {
+      card.style.transform = '';
+    }
+  });
+}
+
+function bindEvents() {
+  updateMuteIcon();
+  dom.btnMute.addEventListener('click', () => {
+    const muted = AudioFX.toggleMute();
+    updateMuteIcon();
+    if (!muted) AudioFX.playClick();
+  });
+
+  dom.btnRoomPill.addEventListener('click', copyRoomCode);
+  dom.btnCopyCode.addEventListener('click', copyRoomCode);
+
+  dom.btnCreateRoom.addEventListener('click', async () => {
+    AudioFX.playClick();
+    dom.btnCreateRoom.disabled = true;
+    try {
+      const roomId = await GameEngine.createRoom(dom.inputName.value);
+      enterRoom(roomId);
+      showToast(`Sala ${roomId} creada`, 'success');
+    } catch (err) {
+      AudioFX.playError();
+      showToast(err.message, 'error');
+    } finally {
+      dom.btnCreateRoom.disabled = false;
+    }
+  });
+
+  dom.btnJoinRoom.addEventListener('click', async () => {
+    AudioFX.playClick();
+    dom.btnJoinRoom.disabled = true;
+    try {
+      const roomId = await GameEngine.joinRoom(
+        dom.inputCode.value,
+        dom.inputName.value
+      );
+      enterRoom(roomId);
+      showToast(`Conectado a la sala ${roomId}`, 'success');
+    } catch (err) {
+      AudioFX.playError();
+      showToast(err.message, 'error');
+    } finally {
+      dom.btnJoinRoom.disabled = false;
+    }
+  });
+
+  dom.selectTargetScore.addEventListener('change', () => {
+    if (!state.roomId) return;
+    GameEngine.updateSettings(
+      state.roomId,
+      dom.selectTargetScore.value,
+      dom.selectDebateDuration.value
+    );
+  });
+
+  dom.selectDebateDuration.addEventListener('change', () => {
+    if (!state.roomId) return;
+    GameEngine.updateSettings(
+      state.roomId,
+      dom.selectTargetScore.value,
+      dom.selectDebateDuration.value
+    );
+  });
+
+  dom.btnStartGame.addEventListener('click', async () => {
+    AudioFX.playClick();
+    try {
+      await GameEngine.startRound(state.roomId);
+    } catch (err) {
+      AudioFX.playError();
+      showToast(err.message, 'error');
+    }
+  });
+
+  dom.btnLeaveWaiting.addEventListener('click', async () => {
+    AudioFX.playClick();
+    const id = state.roomId;
+    exitToLobby();
+    await GameEngine.leaveRoom(id);
+  });
+
+  dom.btnGoVoting.addEventListener('click', () => {
+    AudioFX.playClick();
+    GameEngine.advancePhase(state.roomId, 'debate', 'voting', null);
+  });
+
+  dom.btnPlayAgain.addEventListener('click', async () => {
+    AudioFX.playClick();
+    try {
+      await GameEngine.resetForRematch(state.roomId);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  dom.btnBackLobby.addEventListener('click', async () => {
+    AudioFX.playClick();
+    const id = state.roomId;
+    exitToLobby();
+    await GameEngine.leaveRoom(id);
+  });
+
+  // Gestor de Mazos
+  const openDeckModal = () => {
+    AudioFX.playClick();
+    renderDeckModalList();
+    dom.modalDeck.classList.remove('hidden');
+  };
+
+  dom.btnOpenDeckWaiting.addEventListener('click', openDeckModal);
+  dom.btnOpenDeckGame.addEventListener('click', openDeckModal);
+  dom.btnCloseDeckModal.addEventListener('click', () => {
+    dom.modalDeck.classList.add('hidden');
+  });
+
+  dom.btnAddCard.addEventListener('click', async () => {
+    try {
+      await DeckManager.addCard(
+        state.roomId,
+        dom.inputNewCard.value,
+        state.roomData?.deck || []
+      );
+      dom.inputNewCard.value = '';
+      showToast('Carta añadida al bar', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  dom.btnExportDeck.addEventListener('click', () => {
+    DeckManager.exportDeckJSON(state.roomData?.deck || []);
+    showToast('Mazo exportado correctamente', 'success');
+  });
+
+  dom.inputImportDeck.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const count = await DeckManager.importDeckJSON(state.roomId, file);
+      showToast(`Mazo importado (${count} cartas)`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  dom.btnCloseEditModal.addEventListener('click', () => {
+    dom.modalEditCard.classList.add('hidden');
+  });
+
+  dom.btnSaveEditCard.addEventListener('click', async () => {
+    if (!state.editingCardId) return;
+    try {
+      await DeckManager.editCard(
+        state.roomId,
+        state.editingCardId,
+        dom.inputEditCardText.value
+      );
+      dom.modalEditCard.classList.add('hidden');
+      showToast('Carta actualizada', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  setupTiltEffect();
+}
+
+async function bootstrap() {
+  bindEvents();
+  try {
+    await initAuth();
+    hideBanner();
+  } catch (err) {
+    if (err.message === 'FIREBASE_NOT_CONFIGURED') {
+      showBanner(
+        'Configuración pendiente: agrega tus credenciales de Firebase en js/firebase-config.js para crear o unirte a salas en tiempo real.',
+        false
+      );
+      dom.btnCreateRoom.disabled = true;
+      dom.btnJoinRoom.disabled = true;
+    } else {
+      showBanner(`No se pudo iniciar sesión en Firebase: ${err.message}`, true);
+    }
+  }
+}
+
+bootstrap();

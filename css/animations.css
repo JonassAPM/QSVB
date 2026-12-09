@@ -1,0 +1,191 @@
+/* ==========================================================================
+   Animaciones 3D, Transiciones de Fase y Micro-interacciones
+   ¿Quién sale vivo del bar?
+   ========================================================================== */
+
+/* Transición de vistas SPA */
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.view.active {
+  animation: viewFadeIn 0.35s var(--ease-smooth) forwards;
+}
+
+/* Volteo 3D de Carta de Personaje */
+.role-card-scene {
+  perspective: 1000px;
+}
+
+.role-card-3d {
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.85s var(--ease-spring);
+}
+
+.role-card-3d.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.role-card-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.role-card-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(0deg);
+}
+
+.role-card-front {
+  transform: rotateY(180deg);
+}
+
+/* Vibración sutil antes del volteo */
+@keyframes cardDealShake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  20% { transform: translateX(-4px) rotate(-1.5deg); }
+  40% { transform: translateX(4px) rotate(1.5deg); }
+  60% { transform: translateX(-3px) rotate(-1deg); }
+  80% { transform: translateX(3px) rotate(1deg); }
+}
+
+.animate-deal-shake {
+  animation: cardDealShake 0.45s ease-in-out 2;
+}
+
+/* Entrada dramática de la Premisa Central */
+@keyframes premiseDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-premise-drop {
+  animation: premiseDrop 0.6s var(--ease-spring) forwards;
+}
+
+/* Pulso de alerta en los últimos 10 segundos */
+@keyframes timerPulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 6px rgba(220, 38, 38, 0.45));
+  }
+  50% {
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 18px rgba(239, 68, 68, 0.85));
+  }
+}
+
+.timer-urgent {
+  animation: timerPulse 0.9s ease-in-out infinite;
+}
+
+/* Sello de Voto Registrado */
+@keyframes stampIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.8) rotate(-14deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
+}
+
+.vote-stamp {
+  animation: stampIn 0.35s var(--ease-spring) forwards;
+}
+
+/* Destello carmesí/blanco de ganador */
+@keyframes winnerGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 1px var(--accent-red), var(--glow-red);
+  }
+  50% {
+    box-shadow: 0 0 0 2px var(--accent-white), 0 0 38px rgba(220, 38, 38, 0.55);
+  }
+}
+
+.winner-highlight {
+  animation: winnerGlow 1.6s ease-in-out infinite;
+}
+
+/* Revelación secuencial de votos */
+@keyframes voteRevealSlide {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.vote-reveal-item {
+  opacity: 0;
+  animation: voteRevealSlide 0.45s var(--ease-spring) forwards;
+}
+
+/* Iluminación de asiento en el bar */
+@keyframes seatJoin {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.6;
+  }
+  60% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.seat-occupied {
+  animation: seatJoin 0.4s var(--ease-spring) forwards;
+}
+
+/* Toast entrada/salida */
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toast-item {
+  animation: toastIn 0.3s var(--ease-spring) forwards;
+}
+
+/* Respetar preferencia de movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

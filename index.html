@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none';">
+  <title>¿Quién sale vivo del bar?</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@0,700;1,600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">🍻</span>
+      <span class="brand-title">¿Quién sale vivo del bar?</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-room-pill" class="room-pill hidden" type="button" title="Copiar código de sala">
+        <span id="topbar-room-code">------</span>
+        <span>Copiar</span>
+      </button>
+      <button id="btn-mute" class="icon-btn text-btn" type="button" aria-label="Silenciar o activar sonido" title="Sonido">
+        Sonido
+      </button>
+    </div>
+  </header>
+
+  <main class="app-container">
+    <div id="global-status-banner" class="status-banner hidden" role="alert"></div>
+
+    <!-- VISTA 1: LOBBY -->
+    <section id="view-lobby" class="view active" aria-labelledby="lobby-heading">
+      <div class="hero-header">
+        <span class="hero-eyebrow">3 Jugadores · Debate en Tiempo Real</span>
+        <h1 id="lobby-heading" class="hero-title">Tres figuras históricas.<br>Un debate sin piedad.</h1>
+        <p class="hero-subtitle">
+          Ingresa tu apodo, entra a la sala y recibe al azar uno de los tres personajes con sus rasgos y contradicciones para sobrevivir a la votación secreta.
+        </p>
+      </div>
+
+      <div class="surface-card lobby-grid">
+        <div class="form-group">
+          <label class="form-label" for="input-player-name">Tu apodo en la barra</label>
+          <input id="input-player-name" class="input-field" type="text" maxlength="16" autocomplete="nickname" placeholder="Ej. El Cínico">
+        </div>
+
+        <div class="lobby-actions">
+          <button id="btn-create-room" class="btn btn-primary btn-full" type="button">
+            Crear Nueva Sala
+          </button>
+
+          <div class="divider-text">o únete a una mesa</div>
+
+          <div class="join-row">
+            <label class="sr-only" for="input-room-code">Código de sala</label>
+            <input id="input-room-code" class="input-field input-code" type="text" maxlength="6" placeholder="BAR72K">
+            <button id="btn-join-room" class="btn btn-secondary" type="button">
+              Unirse
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="archetypes-preview" aria-label="Personajes del juego">
+        <article class="mini-archetype">
+          <div class="mini-archetype-tag">I</div>
+          <div class="mini-archetype-name">Papa Juan Pablo II</div>
+          <div class="mini-archetype-sub">Dogma y poder vaticano</div>
+        </article>
+        <article class="mini-archetype">
+          <div class="mini-archetype-tag">II</div>
+          <div class="mini-archetype-name">Osama bin Laden</div>
+          <div class="mini-archetype-sub">Fanatismo y doble discurso</div>
+        </article>
+        <article class="mini-archetype">
+          <div class="mini-archetype-tag">III</div>
+          <div class="mini-archetype-name">Nelson Mandela</div>
+          <div class="mini-archetype-sub">Reconciliación y pasado oculto</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- VISTA 2: SALA DE ESPERA -->
+    <section id="view-waiting" class="view" aria-labelledby="waiting-heading">
+      <div class="waiting-layout">
+        <div class="surface-card">
+          <h2 id="waiting-heading" class="modal-title">La Barra del Bar</h2>
+          <p class="hero-subtitle">Comparte el código para que se sienten exactamente 3 jugadores.</p>
+
+          <div class="room-code-box">
+            <div>
+              <div class="premise-label">Código de Sala</div>
+              <div id="waiting-room-code" class="room-code-value">------</div>
+            </div>
+            <button id="btn-copy-code" class="btn btn-secondary btn-sm" type="button">
+              Copiar código
+            </button>
+          </div>
+
+          <div id="waiting-seats" class="seats-grid" aria-live="polite"></div>
+
+          <div class="config-grid">
+            <div class="form-group">
+              <label class="form-label" for="select-target-score">Puntos para ganar</label>
+              <select id="select-target-score" class="select-field">
+                <option value="5">5 puntos</option>
+                <option value="7">7 puntos</option>
+                <option value="10">10 puntos</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="select-debate-duration">Tiempo de debate</label>
+              <select id="select-debate-duration" class="select-field">
+                <option value="45">45 segundos</option>
+                <option value="60" selected>60 segundos</option>
+                <option value="90">90 segundos</option>
+                <option value="0">Libre (Sin límite)</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="btn-start-game" class="btn btn-primary btn-full" type="button" disabled>
+            Abrir el Bar (Esperando 3/3)
+          </button>
+          <button id="btn-leave-waiting" class="btn btn-danger btn-sm btn-full" type="button">
+            Salir de la sala
+          </button>
+        </div>
+
+        <div class="surface-card deck-summary-card">
+          <h3 class="modal-title">Mazo de Premisas</h3>
+          <div class="deck-stat-row">
+            <span>Cartas listas en la mesa</span>
+            <strong id="waiting-deck-count" class="score-chip-pts">0</strong>
+          </div>
+          <button id="btn-open-deck-waiting" class="btn btn-secondary btn-full" type="button">
+            Gestionar Cartas (.json / Editar)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 3: JUEGO EN CURSO -->
+    <section id="view-game" class="view" aria-label="Mesa de debate">
+      <div class="game-hud">
+        <div class="hud-round">
+          <span id="hud-round-label" class="form-label">Ronda 1</span>
+          <span id="hud-phase-badge" class="phase-badge">Repartiendo</span>
+        </div>
+        <div id="hud-scoreboard" class="hud-scoreboard"></div>
+        <button id="btn-open-deck-game" class="btn btn-secondary btn-sm" type="button">
+          Mazo (<span id="game-deck-remaining">0</span>)
+        </button>
+      </div>
+
+      <div class="stage-grid">
+        <!-- Premisa Central -->
+        <article class="premise-card">
+          <div class="premise-header">
+            <span class="premise-label">Premisa en la Barra</span>
+            <div id="timer-container" class="timer-wrapper hidden">
+              <div id="timer-svg-box" class="timer-svg-box">
+                <svg class="timer-svg" viewBox="0 0 56 56" aria-hidden="true">
+                  <circle class="timer-track" cx="28" cy="28" r="24"></circle>
+                  <circle id="timer-progress-circle" class="timer-progress" cx="28" cy="28" r="24"
+                          stroke-dasharray="150.8" stroke-dashoffset="0"></circle>
+                </svg>
+                <span id="timer-seconds" class="timer-number">60</span>
+              </div>
+            </div>
+          </div>
+
+          <p id="premise-text" class="premise-text">Preparando la primera ronda...</p>
+
+          <div class="premise-footer">
+            <span id="phase-instruction" class="form-label">Observa tu personaje asignado</span>
+            <button id="btn-go-voting" class="btn btn-primary btn-sm hidden" type="button">
+              Ir a Votación
+            </button>
+          </div>
+        </article>
+
+        <!-- Tu Carta de Rol 3D -->
+        <div class="role-card-scene">
+          <div id="my-role-card-3d" class="role-card-3d">
+            <div class="role-card-face role-card-back role-card-inner">
+              <span class="role-tag">Identidad</span>
+              <div class="role-title">Tu Personaje</div>
+              <p class="hero-subtitle">Repartiendo asiento en la barra...</p>
+            </div>
+            <div id="my-role-front" class="role-card-face role-card-front role-card-inner">
+              <div>
+                <span class="role-tag">Tu Personaje</span>
+                <h2 id="my-role-title" class="role-title">-</h2>
+              </div>
+              <blockquote id="my-role-quote" class="role-quote">-</blockquote>
+              <div class="role-details">
+                <div><strong>Enfoque:</strong> <span id="my-role-focus">-</span></div>
+                <div><strong>Tu flanco débil:</strong> <span id="my-role-flank">-</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Los 3 Jugadores en Mesa -->
+      <div id="table-players-grid" class="players-table-grid"></div>
+
+      <!-- Panel Dinámico de Votación / Veredicto -->
+      <div id="action-panel" class="action-panel hidden"></div>
+    </section>
+
+    <!-- VISTA 4: FIN DE PARTIDA -->
+    <section id="view-gameover" class="view" aria-labelledby="gameover-heading">
+      <div class="surface-card podium-card">
+        <span class="hero-eyebrow">Único Superviviente del Bar</span>
+        <h2 id="gameover-heading" class="podium-winner-name">-</h2>
+        <p class="hero-subtitle">Sobrevivió a la hipocresía colectiva y cerró el bar con la última palabra.</p>
+
+        <div id="podium-standings" class="podium-standings"></div>
+
+        <div class="lobby-actions">
+          <button id="btn-play-again" class="btn btn-primary btn-full hidden" type="button">
+            Jugar Revancha (Misma Sala)
+          </button>
+          <button id="btn-back-lobby" class="btn btn-secondary btn-full" type="button">
+            Volver al Lobby
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL GESTOR DE MAZOS -->
+  <div id="modal-deck" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-deck-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="modal-deck-title" class="modal-title">Gestor de Mazos</h2>
+        <button id="btn-close-deck-modal" class="icon-btn" type="button" aria-label="Cerrar modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="input-new-card">Agregar nueva premisa (10 a 280 caracteres)</label>
+          <div class="join-row">
+            <input id="input-new-card" class="input-field" type="text" maxlength="280" placeholder="Escribe una verdad incómoda...">
+            <button id="btn-add-card" class="btn btn-primary" type="button">Añadir</button>
+          </div>
+        </div>
+
+        <div class="deck-actions-grid">
+          <button id="btn-export-deck" class="btn btn-secondary btn-sm" type="button">
+            Descargar Mazo (.json)
+          </button>
+          <label class="btn btn-secondary btn-sm" for="input-import-deck">
+            Importar Mazo (.json)
+            <input id="input-import-deck" class="sr-only" type="file" accept=".json,application/json">
+          </label>
+        </div>
+
+        <div id="deck-cards-list" class="deck-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR CARTA -->
+  <div id="modal-edit-card" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-edit-title">
+    <div class="modal-panel modal-sm">
+      <div class="modal-header">
+        <h2 id="modal-edit-title" class="modal-title">Editar Carta</h2>
+        <button id="btn-close-edit-modal" class="icon-btn" type="button" aria-label="Cerrar edición">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="input-edit-card-text">Texto de la premisa</label>
+          <textarea id="input-edit-card-text" class="textarea-field" maxlength="280"></textarea>
+        </div>
+        <button id="btn-save-edit-card" class="btn btn-primary btn-full" type="button">
+          Guardar Cambios
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/ui-controller.js"></script>
+</body>
+</html>
