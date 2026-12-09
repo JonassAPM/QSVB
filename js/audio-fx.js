@@ -24,28 +24,28 @@ const NOTE_FREQ = {
 const MOUNTAIN_KING_STEPS = [
   // Compás 1: B3 - C#4 - D4 - E4 - F#4 - D4 - F#4
   { m: 'B3', b: 'B1' }, { m: 'C#4' }, { m: 'D4', b: 'F#2' }, { m: 'E4' },
-  { m: 'F#4', b: 'B1' }, { m: 'D4' }, { m: 'F#4', b: 'F#2', dur: 2 }, null,
+  { m: 'F#4', b: 'B1' }, { m: 'D4' }, { m: 'F#4', b: 'F#2', dur: 1.35 }, null,
   // Compás 2: F4 - C#4 - F4 | E4 - C4 - E4
-  { m: 'F4', b: 'B1' }, { m: 'C#4' }, { m: 'F4', b: 'F#2', dur: 2 }, null,
-  { m: 'E4', b: 'B1' }, { m: 'C4' }, { m: 'E4', b: 'F#2', dur: 2 }, null,
+  { m: 'F4', b: 'B1' }, { m: 'C#4' }, { m: 'F4', b: 'F#2', dur: 1.35 }, null,
+  { m: 'E4', b: 'B1' }, { m: 'C4' }, { m: 'E4', b: 'F#2', dur: 1.35 }, null,
   // Compás 3: B3 - C#4 - D4 - E4 - F#4 - D4 - F#4
   { m: 'B3', b: 'B1' }, { m: 'C#4' }, { m: 'D4', b: 'F#2' }, { m: 'E4' },
-  { m: 'F#4', b: 'B1' }, { m: 'D4' }, { m: 'F#4', b: 'F#2', dur: 2 }, null,
-  // Compás 4: B4 - A4 - F#4 - D4 - F#4 - A4
+  { m: 'F#4', b: 'B1' }, { m: 'D4' }, { m: 'F#4', b: 'F#2', dur: 1.35 }, null,
+  // Compás 4: B4 - A4 - F#4 - D4 - F#4 - A4 (rápidas al final de la frase)
   { m: 'B4', b: 'B1' }, { m: 'A4' }, { m: 'F#4', b: 'F#2' }, { m: 'D4' },
-  { m: 'F#4', b: 'B1' }, { m: 'A4', dur: 3 }, null, null,
+  { m: 'F#4', b: 'B1' }, { m: 'A4', b: 'F#2', dur: 1.35 }, null, null,
   // Compás 5: B3 - C#4 - D4 - E4 - F#4 - D4 - F#4
   { m: 'B3', b: 'B1' }, { m: 'C#4' }, { m: 'D4', b: 'F#2' }, { m: 'E4' },
-  { m: 'F#4', b: 'B1' }, { m: 'D4' }, { m: 'F#4', b: 'F#2', dur: 2 }, null,
+  { m: 'F#4', b: 'B1' }, { m: 'D4' }, { m: 'F#4', b: 'F#2', dur: 1.35 }, null,
   // Compás 6: F4 - C#4 - F4 | E4 - C4 - E4
-  { m: 'F4', b: 'B1' }, { m: 'C#4' }, { m: 'F4', b: 'F#2', dur: 2 }, null,
-  { m: 'E4', b: 'B1' }, { m: 'C4' }, { m: 'E4', b: 'F#2', dur: 2 }, null,
+  { m: 'F4', b: 'B1' }, { m: 'C#4' }, { m: 'F4', b: 'F#2', dur: 1.35 }, null,
+  { m: 'E4', b: 'B1' }, { m: 'C4' }, { m: 'E4', b: 'F#2', dur: 1.35 }, null,
   // Compás 7: B3 - C#4 - D4 - E4 - F#4 - D4 - F#4
   { m: 'B3', b: 'B1' }, { m: 'C#4' }, { m: 'D4', b: 'F#2' }, { m: 'E4' },
-  { m: 'F#4', b: 'B1' }, { m: 'D4' }, { m: 'F#4', b: 'F#2', dur: 2 }, null,
-  // Compás 8: B4 - F#4 - D4 - F#4 - B4 - B3
+  { m: 'F#4', b: 'B1' }, { m: 'D4' }, { m: 'F#4', b: 'F#2', dur: 1.35 }, null,
+  // Compás 8: B4 - F#4 - D4 - F#4 - B4 - B3 (rápidas al final de la frase)
   { m: 'B4', b: 'B1' }, { m: 'F#4' }, { m: 'D4', b: 'F#2' }, { m: 'F#4' },
-  { m: 'B4', b: 'B1', dur: 2 }, null, { m: 'B3', b: 'F#2', dur: 2 }, null
+  { m: 'B4', b: 'B1' }, { m: 'B3', b: 'F#2', dur: 1.35 }, null, null
 ];
 
 function clampVol(val, fallback) {
