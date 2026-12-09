@@ -22,12 +22,12 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.3.0/firebase-firestore.js';
 
 const firebaseConfig = {
-  apiKey: 'TU_API_KEY',
-  authDomain: 'tu-proyecto.firebaseapp.com',
-  projectId: 'tu-proyecto',
-  storageBucket: 'tu-proyecto.firebasestorage.app',
-  messagingSenderId: '000000000000',
-  appId: '1:000000000000:web:0000000000000000'
+  apiKey: 'AIzaSyDChxcvKXZl7TosogSwSNXb9wLVTQO22qE',
+  authDomain: 'qsvb-487fb.firebaseapp.com',
+  projectId: 'qsvb-487fb',
+  storageBucket: 'qsvb-487fb.firebasestorage.app',
+  messagingSenderId: '529550070363',
+  appId: '1:529550070363:web:9983590e2de4e98372e57e'
 };
 
 export function isFirebaseConfigured() {
