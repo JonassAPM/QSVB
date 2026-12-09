@@ -1152,14 +1152,29 @@ function normalizeViewportScale() {
   document.documentElement.style.fontSize = `${finalPx}px`;
 }
 
+async function autoClearCacheOnOpen() {
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.register('./sw.js', {
+        updateViaCache: 'none'
+      });
+      reg.update().catch(() => {});
+    }
+  } catch {
+    // Ignorar si el navegador restringe caché/SW en modo privado
+  }
+}
+
 async function bootstrap() {
   normalizeViewportScale();
   window.addEventListener('resize', normalizeViewportScale, { passive: true });
   window.visualViewport?.addEventListener('resize', normalizeViewportScale, { passive: true });
 
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
+  autoClearCacheOnOpen();
   bindEvents();
   try {
     await initAuth();
