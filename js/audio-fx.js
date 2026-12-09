@@ -6,53 +6,46 @@
 
 const NOTE_FREQ = {
   B1: 61.74,
-  F2: 87.31,
   'F#2': 92.5,
-  A2: 110.0,
   B2: 123.47,
-  C3: 130.81,
-  'C#3': 138.59,
-  D3: 146.83,
-  E3: 164.81,
-  F3: 174.61,
   'F#3': 185.0,
-  G3: 196.0,
-  'G#3': 207.65,
-  A3: 220.0,
-  'A#3': 233.08,
   B3: 246.94,
   C4: 261.63,
   'C#4': 277.18,
   D4: 293.66,
-  'D#3': 155.56
+  E4: 329.63,
+  F4: 349.23,
+  'F#4': 369.99,
+  A4: 440.0,
+  B4: 493.88
 };
 
-// Secuencia en corcheas (8th notes) de "En la gruta del rey de la montaña" (64 corcheas = 8 compases 4/4)
+// Secuencia exacta según tablatura (64 corcheas = 8 compases 4/4)
 const MOUNTAIN_KING_STEPS = [
-  // Compás 1 (Bm)
-  { m: 'B2', b: 'B1' }, { m: 'C#3' }, { m: 'D3', b: 'F#2' }, { m: 'E3' },
-  { m: 'F#3', b: 'B1' }, { m: 'D3' }, { m: 'F#3', b: 'F#2', dur: 2 }, null,
-  // Compás 2 (Bm: G - D# - G | F# - D - F#)
-  { m: 'G3', b: 'B1' }, { m: 'D#3' }, { m: 'G3', b: 'F#2', dur: 2 }, null,
-  { m: 'F#3', b: 'B1' }, { m: 'D3' }, { m: 'F#3', b: 'F#2', dur: 2 }, null,
-  // Compás 3
-  { m: 'B2', b: 'B1' }, { m: 'C#3' }, { m: 'D3', b: 'F#2' }, { m: 'E3' },
-  { m: 'F#3', b: 'B1' }, { m: 'D3' }, { m: 'F#3', b: 'F#2', dur: 2 }, null,
-  // Compás 4
-  { m: 'B3', b: 'B1' }, { m: 'G3' }, { m: 'F#3', b: 'F#2' }, { m: 'D3' },
-  { m: 'F#3', b: 'B1', dur: 3 }, null, null, null,
-  // Compás 5 (Modulación a F#m)
-  { m: 'F#3', b: 'F#2' }, { m: 'G#3' }, { m: 'A3', b: 'C#3' }, { m: 'B3' },
-  { m: 'C#4', b: 'F#2' }, { m: 'A3' }, { m: 'C#4', b: 'C#3', dur: 2 }, null,
-  // Compás 6 (F#m: D - A# - D | C# - A - C#)
-  { m: 'D4', b: 'F#2' }, { m: 'A#3' }, { m: 'D4', b: 'C#3', dur: 2 }, null,
-  { m: 'C#4', b: 'F#2' }, { m: 'A3' }, { m: 'C#4', b: 'C#3', dur: 2 }, null,
-  // Compás 7
-  { m: 'F#3', b: 'F#2' }, { m: 'G#3' }, { m: 'A3', b: 'C#3' }, { m: 'B3' },
-  { m: 'C#4', b: 'F#2' }, { m: 'A3' }, { m: 'C#4', b: 'C#3', dur: 2 }, null,
-  // Compás 8
-  { m: 'D4', b: 'F#2' }, { m: 'A#3' }, { m: 'D4', b: 'C#3', dur: 2 }, null,
-  { m: 'C#4', b: 'F#2', dur: 3 }, null, null, null
+  // Compás 1: B3 - C#4 - D4 - E4 - F#4 - D4 - F#4
+  { m: 'B3', b: 'B1' }, { m: 'C#4' }, { m: 'D4', b: 'F#2' }, { m: 'E4' },
+  { m: 'F#4', b: 'B1' }, { m: 'D4' }, { m: 'F#4', b: 'F#2', dur: 2 }, null,
+  // Compás 2: F4 - C#4 - F4 | E4 - C4 - E4
+  { m: 'F4', b: 'B1' }, { m: 'C#4' }, { m: 'F4', b: 'F#2', dur: 2 }, null,
+  { m: 'E4', b: 'B1' }, { m: 'C4' }, { m: 'E4', b: 'F#2', dur: 2 }, null,
+  // Compás 3: B3 - C#4 - D4 - E4 - F#4 - D4 - F#4
+  { m: 'B3', b: 'B1' }, { m: 'C#4' }, { m: 'D4', b: 'F#2' }, { m: 'E4' },
+  { m: 'F#4', b: 'B1' }, { m: 'D4' }, { m: 'F#4', b: 'F#2', dur: 2 }, null,
+  // Compás 4: B4 - A4 - F#4 - D4 - F#4 - A4
+  { m: 'B4', b: 'B1' }, { m: 'A4' }, { m: 'F#4', b: 'F#2' }, { m: 'D4' },
+  { m: 'F#4', b: 'B1' }, { m: 'A4', dur: 3 }, null, null,
+  // Compás 5: B3 - C#4 - D4 - E4 - F#4 - D4 - F#4
+  { m: 'B3', b: 'B1' }, { m: 'C#4' }, { m: 'D4', b: 'F#2' }, { m: 'E4' },
+  { m: 'F#4', b: 'B1' }, { m: 'D4' }, { m: 'F#4', b: 'F#2', dur: 2 }, null,
+  // Compás 6: F4 - C#4 - F4 | E4 - C4 - E4
+  { m: 'F4', b: 'B1' }, { m: 'C#4' }, { m: 'F4', b: 'F#2', dur: 2 }, null,
+  { m: 'E4', b: 'B1' }, { m: 'C4' }, { m: 'E4', b: 'F#2', dur: 2 }, null,
+  // Compás 7: B3 - C#4 - D4 - E4 - F#4 - D4 - F#4
+  { m: 'B3', b: 'B1' }, { m: 'C#4' }, { m: 'D4', b: 'F#2' }, { m: 'E4' },
+  { m: 'F#4', b: 'B1' }, { m: 'D4' }, { m: 'F#4', b: 'F#2', dur: 2 }, null,
+  // Compás 8: B4 - F#4 - D4 - F#4 - B4 - B3
+  { m: 'B4', b: 'B1' }, { m: 'F#4' }, { m: 'D4', b: 'F#2' }, { m: 'F#4' },
+  { m: 'B4', b: 'B1', dur: 2 }, null, { m: 'B3', b: 'F#2', dur: 2 }, null
 ];
 
 function clampVol(val, fallback) {
