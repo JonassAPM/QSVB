@@ -18,7 +18,6 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-icon" aria-hidden="true">🍻</span>
       <span class="brand-title">¿Quién sale vivo del bar?</span>
     </div>
     <div class="topbar-actions">
@@ -26,9 +25,52 @@
         <span id="topbar-room-code">------</span>
         <span>Copiar</span>
       </button>
-      <button id="btn-mute" class="icon-btn text-btn" type="button" aria-label="Silenciar o activar sonido" title="Sonido">
-        Sonido
-      </button>
+      <div class="audio-control">
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Silenciar o activar sonido" title="Silenciar / Activar">
+          <svg id="icon-sound-on" class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" class="svg-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+        <label class="sr-only" for="slider-master-volume">Volumen general</label>
+        <input id="slider-master-volume" class="power-bar" type="range" min="0" max="100" value="85" title="Volumen general">
+        <button id="btn-audio-mixer" class="icon-btn icon-btn-sm" type="button" aria-label="Mezclador de efectos y música" title="Efectos y Música">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="21" x2="4" y2="14"></line>
+            <line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line>
+            <line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="1" y1="14" x2="7" y2="14"></line>
+            <line x1="9" y1="8" x2="15" y2="8"></line>
+            <line x1="17" y1="16" x2="23" y2="16"></line>
+          </svg>
+        </button>
+
+        <div id="audio-mixer-popover" class="audio-mixer-popover hidden" role="dialog" aria-label="Control de volumen">
+          <div class="mixer-row">
+            <div class="mixer-label-row">
+              <label class="form-label" for="slider-sfx-volume">Efectos</label>
+              <span id="val-sfx-volume" class="mixer-val">90%</span>
+            </div>
+            <input id="slider-sfx-volume" class="power-bar" type="range" min="0" max="100" value="90">
+          </div>
+          <div class="mixer-row">
+            <div class="mixer-label-row">
+              <label class="form-label" for="slider-music-volume">Música</label>
+              <span id="val-music-volume" class="mixer-val">55%</span>
+            </div>
+            <input id="slider-music-volume" class="power-bar" type="range" min="0" max="100" value="55">
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -38,16 +80,13 @@
     <!-- VISTA 1: LOBBY -->
     <section id="view-lobby" class="view active" aria-labelledby="lobby-heading">
       <div class="hero-header">
-        <span class="hero-eyebrow">3 Jugadores · Debate en Tiempo Real</span>
-        <h1 id="lobby-heading" class="hero-title">Tres figuras históricas.<br>Un debate sin piedad.</h1>
-        <p class="hero-subtitle">
-          Ingresa tu apodo, entra a la sala y recibe al azar uno de los tres personajes con sus rasgos y contradicciones para sobrevivir a la votación secreta.
-        </p>
+        <h1 id="lobby-heading" class="hero-title">¿Quién sale vivo del bar?</h1>
+        <p class="hero-tagline">Tres figuras históricas. Un debate sin piedad.</p>
       </div>
 
       <div class="surface-card lobby-grid">
         <div class="form-group">
-          <label class="form-label" for="input-player-name">Tu apodo en la barra</label>
+          <label class="form-label" for="input-player-name">Tu apodo</label>
           <input id="input-player-name" class="input-field" type="text" maxlength="16" autocomplete="nickname" placeholder="Ej. El Cínico">
         </div>
 
@@ -66,24 +105,6 @@
             </button>
           </div>
         </div>
-      </div>
-
-      <div class="archetypes-preview" aria-label="Personajes del juego">
-        <article class="mini-archetype">
-          <div class="mini-archetype-tag">I</div>
-          <div class="mini-archetype-name">Papa Juan Pablo II</div>
-          <div class="mini-archetype-sub">Dogma y poder vaticano</div>
-        </article>
-        <article class="mini-archetype">
-          <div class="mini-archetype-tag">II</div>
-          <div class="mini-archetype-name">Osama bin Laden</div>
-          <div class="mini-archetype-sub">Fanatismo y doble discurso</div>
-        </article>
-        <article class="mini-archetype">
-          <div class="mini-archetype-tag">III</div>
-          <div class="mini-archetype-name">Nelson Mandela</div>
-          <div class="mini-archetype-sub">Reconciliación y pasado oculto</div>
-        </article>
       </div>
     </section>
 
@@ -106,6 +127,8 @@
 
           <div id="waiting-seats" class="seats-grid" aria-live="polite"></div>
 
+          <div id="waiting-spectators-info" class="spectators-info hidden"></div>
+
           <div class="config-grid">
             <div class="form-group">
               <label class="form-label" for="select-target-score">Puntos para ganar</label>
@@ -125,6 +148,11 @@
               </select>
             </div>
           </div>
+
+          <label class="toggle-row waiting-toggle" for="chk-allow-spectators">
+            <input id="chk-allow-spectators" type="checkbox">
+            <span>Permitir que gente se una como votante</span>
+          </label>
 
           <button id="btn-start-game" class="btn btn-primary btn-full" type="button" disabled>
             Abrir el Bar (Esperando 3/3)
@@ -161,6 +189,26 @@
       </div>
 
       <div class="stage-grid">
+        <!-- Tu Carta de Rol 3D (Arriba para visibilidad inmediata) -->
+        <div id="role-card-scene" class="role-card-scene">
+          <div id="my-role-card-3d" class="role-card-3d">
+            <div class="role-card-face role-card-back role-card-inner">
+              <span class="role-tag">Identidad</span>
+              <div class="role-title">Tu Personaje</div>
+              <p class="hero-subtitle">Repartiendo asiento en la barra...</p>
+            </div>
+            <div id="my-role-front" class="role-card-face role-card-front role-card-inner">
+              <div>
+                <span class="role-tag">Tu Personaje</span>
+                <h2 id="my-role-title" class="role-title">-</h2>
+              </div>
+              <div class="role-details">
+                <p id="my-role-focus" class="role-mindset">-</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Premisa Central -->
         <article class="premise-card">
           <div class="premise-header">
@@ -186,36 +234,16 @@
             </button>
           </div>
         </article>
-
-        <!-- Tu Carta de Rol 3D -->
-        <div class="role-card-scene">
-          <div id="my-role-card-3d" class="role-card-3d">
-            <div class="role-card-face role-card-back role-card-inner">
-              <span class="role-tag">Identidad</span>
-              <div class="role-title">Tu Personaje</div>
-              <p class="hero-subtitle">Repartiendo asiento en la barra...</p>
-            </div>
-            <div id="my-role-front" class="role-card-face role-card-front role-card-inner">
-              <div>
-                <span class="role-tag">Tu Personaje</span>
-                <h2 id="my-role-title" class="role-title">-</h2>
-              </div>
-              <blockquote id="my-role-quote" class="role-quote">-</blockquote>
-              <div class="role-details">
-                <div><strong>Enfoque:</strong> <span id="my-role-focus">-</span></div>
-                <div><strong>Tu flanco débil:</strong> <span id="my-role-flank">-</span></div>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
 
       <!-- Los 3 Jugadores en Mesa -->
       <div id="table-players-grid" class="players-table-grid"></div>
-
-      <!-- Panel Dinámico de Votación / Veredicto -->
-      <div id="action-panel" class="action-panel hidden"></div>
     </section>
+
+    <!-- MODAL FLOTANTE DE VOTACIÓN / VEREDICTO -->
+    <div id="modal-action" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-action-title">
+      <div id="action-panel" class="modal-panel modal-action-panel"></div>
+    </div>
 
     <!-- VISTA 4: FIN DE PARTIDA -->
     <section id="view-gameover" class="view" aria-labelledby="gameover-heading">
@@ -243,7 +271,12 @@
     <div class="modal-panel">
       <div class="modal-header">
         <h2 id="modal-deck-title" class="modal-title">Gestor de Mazos</h2>
-        <button id="btn-close-deck-modal" class="icon-btn" type="button" aria-label="Cerrar modal">✕</button>
+        <button id="btn-close-deck-modal" class="icon-btn" type="button" aria-label="Cerrar modal">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
       <div class="modal-body">
         <div class="form-group">
@@ -274,7 +307,12 @@
     <div class="modal-panel modal-sm">
       <div class="modal-header">
         <h2 id="modal-edit-title" class="modal-title">Editar Carta</h2>
-        <button id="btn-close-edit-modal" class="icon-btn" type="button" aria-label="Cerrar edición">✕</button>
+        <button id="btn-close-edit-modal" class="icon-btn" type="button" aria-label="Cerrar edición">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
       <div class="modal-body">
         <div class="form-group">

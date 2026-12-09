@@ -90,6 +90,7 @@ export const GameEngine = {
     const roomData = {
       roomId,
       hostUid: uid,
+      allowSpectators: false,
       status: 'waiting',
       phase: 'waiting',
       round: 0,
@@ -108,6 +109,7 @@ export const GameEngine = {
           joinedAt: now
         }
       },
+      spectators: {},
       playerOrder: [uid],
       currentPremise: null,
       votes: {},
@@ -133,6 +135,8 @@ export const GameEngine = {
     const roomId = codeCheck.value;
     const roomRef = doc(db, 'rooms', roomId);
 
+    let joinedAsVoter = false;
+
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(roomRef);
       if (!snap.exists()) {
@@ -141,6 +145,7 @@ export const GameEngine = {
 
       const data = snap.data();
       const players = { ...(data.players || {}) };
+      const spectators = { ...(data.spectators || {}) };
       const playerOrder = [...(data.playerOrder || [])];
 
       if (players[uid]) {
@@ -153,29 +158,61 @@ export const GameEngine = {
         return;
       }
 
+      if (spectators[uid]) {
+        spectators[uid] = {
+          ...spectators[uid],
+          name: nameCheck.value,
+          connected: true
+        };
+        joinedAsVoter = true;
+        tx.update(roomRef, { spectators });
+        return;
+      }
+
+      if (data.status === 'gameover') {
+        throw new Error('La partida en esta sala ya terminó.');
+      }
+
+      if (data.status === 'waiting' && Object.keys(players).length < 3) {
+        players[uid] = {
+          uid,
+          name: nameCheck.value,
+          score: 0,
+          roleId: null,
+          roleHistory: [],
+          connected: true,
+          joinedAt: Date.now()
+        };
+        playerOrder.push(uid);
+
+        tx.update(roomRef, { players, playerOrder });
+        return;
+      }
+
+      // Si los 3 cupos ya están llenos o la partida ya inició, entra como votante si está permitido
+      if (data.allowSpectators) {
+        if (Object.keys(spectators).length >= 20) {
+          throw new Error('Se alcanzó el límite de votantes en esta sala.');
+        }
+        spectators[uid] = {
+          uid,
+          name: nameCheck.value,
+          connected: true,
+          joinedAt: Date.now()
+        };
+        joinedAsVoter = true;
+        tx.update(roomRef, { spectators });
+        return;
+      }
+
       if (data.status !== 'waiting') {
         throw new Error('La partida en esta sala ya comenzó.');
       }
 
-      if (Object.keys(players).length >= 3) {
-        throw new Error('La mesa ya está llena (3/3).');
-      }
-
-      players[uid] = {
-        uid,
-        name: nameCheck.value,
-        score: 0,
-        roleId: null,
-        roleHistory: [],
-        connected: true,
-        joinedAt: Date.now()
-      };
-      playerOrder.push(uid);
-
-      tx.update(roomRef, { players, playerOrder });
+      throw new Error('La mesa ya está llena (3/3).');
     });
 
-    return roomId;
+    return { roomId, asVoter: joinedAsVoter };
   },
 
   async leaveRoom(roomId) {
@@ -198,8 +235,10 @@ export const GameEngine = {
       const fresh = freshSnap.data();
       const players = { ...(fresh.players || {}) };
       delete players[uid];
+      const spectators = { ...(fresh.spectators || {}) };
+      delete spectators[uid];
       const playerOrder = (fresh.playerOrder || []).filter((id) => id !== uid);
-      tx.update(roomRef, { players, playerOrder });
+      tx.update(roomRef, { players, spectators, playerOrder });
     });
   },
 
@@ -232,11 +271,12 @@ export const GameEngine = {
     }
   },
 
-  async updateSettings(roomId, targetScore, debateDuration) {
+  async updateSettings(roomId, targetScore, debateDuration, allowSpectators) {
     const roomRef = doc(db, 'rooms', roomId);
     await updateDoc(roomRef, {
       targetScore: Number(targetScore),
-      debateDuration: Number(debateDuration)
+      debateDuration: Number(debateDuration),
+      allowSpectators: Boolean(allowSpectators)
     });
   },
 
@@ -334,31 +374,35 @@ export const GameEngine = {
         throw new Error('La votación no está activa en este momento.');
       }
 
-      if (!data.players[myUid] || !data.players[targetUid]) {
-        throw new Error('Jugador no válido en la sala.');
+      const isPlayer = Boolean(data.players?.[myUid]);
+      const isSpectator = Boolean(data.spectators?.[myUid]);
+
+      if ((!isPlayer && !isSpectator) || !data.players?.[targetUid]) {
+        throw new Error('Participante no válido en la sala.');
       }
 
       const votes = { ...(data.votes || {}), [myUid]: targetUid };
-      const totalVotes = Object.keys(votes).length;
+      const expectedVotes =
+        (data.playerOrder || []).length + Object.keys(data.spectators || {}).length;
 
-      if (totalVotes < 3) {
+      if (Object.keys(votes).length < expectedVotes) {
         tx.update(roomRef, { votes });
         return;
       }
 
-      // Contar votos cuando los 3 jugadores ya votaron
+      // Contar votos cuando todos los jugadores y espectadores votaron
       const tally = {};
       Object.values(votes).forEach((votedUid) => {
         tally[votedUid] = (tally[votedUid] || 0) + 1;
       });
 
-      let winnerUid = null;
-      for (const [candidateUid, count] of Object.entries(tally)) {
-        if (count >= 2) {
-          winnerUid = candidateUid;
-          break;
-        }
-      }
+      const maxVotes = Math.max(...Object.values(tally));
+      const topCandidates = Object.entries(tally)
+        .filter(([, count]) => count === maxVotes)
+        .map(([uid]) => uid);
+
+      // Solo gana 1 candidato si tiene mayoría estricta de votos
+      const winnerUid = topCandidates.length === 1 ? topCandidates[0] : null;
 
       const updatedPlayers = { ...data.players };
       if (winnerUid && updatedPlayers[winnerUid]) {
@@ -378,7 +422,7 @@ export const GameEngine = {
         lastRoundVotes: votes,
         status: reachedTarget ? 'gameover' : 'playing',
         phase: reachedTarget ? 'gameover' : 'verdict',
-        phaseEndsAt: reachedTarget ? null : Date.now() + 8000
+        phaseEndsAt: null
       });
     });
   },

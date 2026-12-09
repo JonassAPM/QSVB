@@ -27,6 +27,15 @@ const dom = {
   btnRoomPill: document.getElementById('btn-room-pill'),
   topbarRoomCode: document.getElementById('topbar-room-code'),
   btnMute: document.getElementById('btn-mute'),
+  iconSoundOn: document.getElementById('icon-sound-on'),
+  iconSoundOff: document.getElementById('icon-sound-off'),
+  sliderMasterVolume: document.getElementById('slider-master-volume'),
+  btnAudioMixer: document.getElementById('btn-audio-mixer'),
+  audioMixerPopover: document.getElementById('audio-mixer-popover'),
+  sliderSfxVolume: document.getElementById('slider-sfx-volume'),
+  sliderMusicVolume: document.getElementById('slider-music-volume'),
+  valSfxVolume: document.getElementById('val-sfx-volume'),
+  valMusicVolume: document.getElementById('val-music-volume'),
   toastContainer: document.getElementById('toast-container'),
 
   // Vistas
@@ -47,8 +56,10 @@ const dom = {
   waitingRoomCode: document.getElementById('waiting-room-code'),
   btnCopyCode: document.getElementById('btn-copy-code'),
   waitingSeats: document.getElementById('waiting-seats'),
+  waitingSpectatorsInfo: document.getElementById('waiting-spectators-info'),
   selectTargetScore: document.getElementById('select-target-score'),
   selectDebateDuration: document.getElementById('select-debate-duration'),
+  chkAllowSpectators: document.getElementById('chk-allow-spectators'),
   btnStartGame: document.getElementById('btn-start-game'),
   btnLeaveWaiting: document.getElementById('btn-leave-waiting'),
   waitingDeckCount: document.getElementById('waiting-deck-count'),
@@ -69,15 +80,16 @@ const dom = {
   btnGoVoting: document.getElementById('btn-go-voting'),
 
   // Role Card
+  stageGrid: document.querySelector('.stage-grid'),
+  roleCardScene: document.getElementById('role-card-scene'),
   myRoleCard3d: document.getElementById('my-role-card-3d'),
   myRoleFront: document.getElementById('my-role-front'),
   myRoleTitle: document.getElementById('my-role-title'),
-  myRoleQuote: document.getElementById('my-role-quote'),
   myRoleFocus: document.getElementById('my-role-focus'),
-  myRoleFlank: document.getElementById('my-role-flank'),
 
-  // Table & Action Panel
+  // Table & Floating Action Modal
   tablePlayersGrid: document.getElementById('table-players-grid'),
+  modalAction: document.getElementById('modal-action'),
   actionPanel: document.getElementById('action-panel'),
 
   // Game Over
@@ -148,8 +160,30 @@ function copyRoomCode() {
   );
 }
 
-function updateMuteIcon() {
-  dom.btnMute.textContent = AudioFX.isMuted() ? 'Silencio' : 'Sonido';
+function setPowerBarFill(inputEl, pct) {
+  inputEl.style.setProperty('--val', `${pct}%`);
+}
+
+function updateAudioUI() {
+  const { muted, master, sfx, music } = AudioFX.getVolumes();
+  const isEffectivelyMuted = muted || master <= 0;
+  dom.iconSoundOn.classList.toggle('hidden', isEffectivelyMuted);
+  dom.iconSoundOff.classList.toggle('hidden', !isEffectivelyMuted);
+
+  const masterPct = muted ? 0 : Math.round(master * 100);
+  const sfxPct = Math.round(sfx * 100);
+  const musicPct = Math.round(music * 100);
+
+  dom.sliderMasterVolume.value = String(masterPct);
+  setPowerBarFill(dom.sliderMasterVolume, masterPct);
+
+  dom.sliderSfxVolume.value = String(sfxPct);
+  setPowerBarFill(dom.sliderSfxVolume, sfxPct);
+  dom.valSfxVolume.textContent = `${sfxPct}%`;
+
+  dom.sliderMusicVolume.value = String(musicPct);
+  setPowerBarFill(dom.sliderMusicVolume, musicPct);
+  dom.valMusicVolume.textContent = `${musicPct}%`;
 }
 
 /* ==========================================================================
@@ -159,10 +193,23 @@ function updateMuteIcon() {
 function renderWaitingView(room) {
   const myUid = GameEngine.getCurrentUid();
   const isHost = room.hostUid === myUid;
+  const isSpectator = Boolean(room.spectators?.[myUid]);
   const order = room.playerOrder || [];
+  const spectatorCount = Object.keys(room.spectators || {}).length;
 
   dom.waitingRoomCode.textContent = room.roomId;
   dom.waitingDeckCount.textContent = String((room.deck || []).length);
+
+  if (room.allowSpectators) {
+    dom.waitingSpectatorsInfo.classList.remove('hidden');
+    dom.waitingSpectatorsInfo.textContent = isSpectator
+      ? `Votantes en sala: ${spectatorCount} (entraste como votante)`
+      : `Votantes permitidos · Conectados: ${spectatorCount}`;
+  } else {
+    dom.waitingSpectatorsInfo.classList.add('hidden');
+  }
+
+  dom.btnOpenDeckWaiting.classList.toggle('hidden', isSpectator);
 
   if (order.length > state.lastPlayerCount && state.lastPlayerCount > 0) {
     AudioFX.playDeal();
@@ -206,8 +253,10 @@ function renderWaitingView(room) {
   // Configuración de partida
   dom.selectTargetScore.value = String(room.targetScore || 5);
   dom.selectDebateDuration.value = String(room.debateDuration ?? 60);
+  dom.chkAllowSpectators.checked = Boolean(room.allowSpectators);
   dom.selectTargetScore.disabled = !isHost;
   dom.selectDebateDuration.disabled = !isHost;
+  dom.chkAllowSpectators.disabled = !isHost;
 
   const readyToStart = order.length === 3 && (room.deck || []).length >= 5;
   dom.btnStartGame.disabled = !isHost || !readyToStart;
@@ -223,12 +272,19 @@ function renderWaitingView(room) {
 function renderGameView(room) {
   const myUid = GameEngine.getCurrentUid();
   const isHost = room.hostUid === myUid;
+  const isSpectator = Boolean(room.spectators?.[myUid]);
   const order = room.playerOrder || [];
   const deck = room.deck || [];
   const remainingCards = deck.filter((c) => !c.used).length;
 
-  dom.hudRoundLabel.textContent = `Ronda ${room.round} · Meta: ${room.targetScore} pts`;
+  dom.hudRoundLabel.textContent = isSpectator
+    ? `Ronda ${room.round} · Meta: ${room.targetScore} pts · Votante`
+    : `Ronda ${room.round} · Meta: ${room.targetScore} pts`;
   dom.gameDeckRemaining.textContent = String(remainingCards);
+  dom.btnOpenDeckGame.classList.toggle('hidden', isSpectator);
+
+  dom.roleCardScene.classList.toggle('hidden', isSpectator);
+  dom.stageGrid.classList.toggle('spectator-mode', isSpectator);
 
   const phaseLabels = {
     dealing: 'Repartiendo Roles',
@@ -257,18 +313,16 @@ function renderGameView(room) {
   });
   dom.hudScoreboard.replaceChildren(...scoreChips);
 
-  // Tu carta de rol
+  // Tu carta de rol (minimalista: solo título + leyenda de comportamiento)
   const myPlayer = room.players[myUid];
   const myRole = myPlayer?.roleId ? CHARACTERS[myPlayer.roleId] : null;
   if (myRole) {
     dom.myRoleFront.dataset.role = myRole.id;
     dom.myRoleTitle.textContent = myRole.title;
-    dom.myRoleQuote.textContent = `"${myRole.guideQuote}"`;
     dom.myRoleFocus.textContent = myRole.debateFocus;
-    dom.myRoleFlank.textContent = myRole.weakFlank;
   }
 
-  // Tarjetas de los 3 jugadores en mesa
+  // Tarjetas de los 3 jugadores en mesa (sin flancos débiles)
   const tableCards = order.map((uid) => {
     const p = room.players[uid];
     const role = p.roleId ? CHARACTERS[p.roleId] : null;
@@ -301,16 +355,7 @@ function renderGameView(room) {
           ? role.title
           : '-';
 
-    const pFlank = document.createElement('p');
-    pFlank.className = 'table-player-flank';
-    pFlank.textContent =
-      room.phase === 'dealing'
-        ? 'Esperando revelación en la barra.'
-        : role
-          ? `Flanco débil: ${role.weakFlank}`
-          : '';
-
-    card.append(head, pRole, pFlank);
+    card.append(head, pRole);
     return card;
   });
   dom.tablePlayersGrid.replaceChildren(...tableCards);
@@ -406,12 +451,6 @@ function onPhaseEntered(room, isHost) {
     } else {
       AudioFX.playError();
     }
-
-    if (isHost) {
-      state.hostPhaseTimeout = setTimeout(() => {
-        GameEngine.startRound(room.roomId);
-      }, 8000);
-    }
   }
 }
 
@@ -449,20 +488,25 @@ function startCountdownTimer(totalSeconds, endsAt, onComplete) {
 
 function renderActionPanel(room) {
   const myUid = GameEngine.getCurrentUid();
+  const isHost = room.hostUid === myUid;
+  const isSpectator = Boolean(room.spectators?.[myUid]);
 
   if (room.phase !== 'voting' && room.phase !== 'verdict') {
-    dom.actionPanel.classList.add('hidden');
+    dom.modalAction.classList.add('hidden');
     return;
   }
 
-  dom.actionPanel.classList.remove('hidden');
+  dom.modalAction.classList.remove('hidden');
 
   if (room.phase === 'voting') {
     const votes = room.votes || {};
     const myVote = votes[myUid];
     const votesCount = Object.keys(votes).length;
+    const expectedVotes =
+      (room.playerOrder || []).length + Object.keys(room.spectators || {}).length;
 
     const title = document.createElement('h3');
+    title.id = 'modal-action-title';
     title.className = 'modal-title';
     title.textContent = myVote
       ? 'Tu voto ha sido sellado'
@@ -470,13 +514,16 @@ function renderActionPanel(room) {
 
     const subtitle = document.createElement('p');
     subtitle.className = 'hero-subtitle';
-    subtitle.textContent = `${votesCount}/3 votos listos...`;
+    subtitle.textContent = `${votesCount}/${expectedVotes} votos listos...`;
 
     const grid = document.createElement('div');
     grid.className = 'vote-options-grid';
 
-    const others = (room.playerOrder || []).filter((uid) => uid !== myUid);
-    others.forEach((targetUid) => {
+    const candidates = isSpectator
+      ? room.playerOrder || []
+      : (room.playerOrder || []).filter((uid) => uid !== myUid);
+
+    candidates.forEach((targetUid) => {
       const targetPlayer = room.players[targetUid];
       const role = targetPlayer?.roleId ? CHARACTERS[targetPlayer.roleId] : null;
 
@@ -521,21 +568,16 @@ function renderActionPanel(room) {
     return;
   }
 
-  // Fase verdict
+  // Fase verdict (espera a que el anfitrión presione Siguiente Tarjeta)
   const winnerUid = room.lastRoundWinner;
   const winner = winnerUid ? room.players[winnerUid] : null;
 
   const title = document.createElement('h3');
+  title.id = 'modal-action-title';
   title.className = 'modal-title';
   title.textContent = winner
-    ? `${winner.name} gana +1 punto de supervivencia`
-    : 'Triple empate: nadie sobrevivió a este argumento';
-
-  const subtitle = document.createElement('p');
-  subtitle.className = 'hero-subtitle';
-  subtitle.textContent = winner
-    ? 'La siguiente ronda comenzará en unos segundos...'
-    : 'La carta se quema y nadie suma puntos.';
+    ? `${winner.name} gana +1 punto`
+    : 'Empate: nadie suma puntos en esta ronda';
 
   const list = document.createElement('div');
   list.className = 'verdict-votes-list';
@@ -544,10 +586,15 @@ function renderActionPanel(room) {
   votesEntries.forEach(([voterUid, targetUid], idx) => {
     const row = document.createElement('div');
     row.className = 'verdict-vote-row vote-reveal-item';
-    row.style.animationDelay = `${idx * 0.8}s`;
+    row.style.animationDelay = `${idx * 0.4}s`;
+
+    const voterName =
+      room.players[voterUid]?.name ||
+      room.spectators?.[voterUid]?.name ||
+      'Participante';
 
     const left = document.createElement('span');
-    left.textContent = `${room.players[voterUid]?.name || 'Jugador'} votó por`;
+    left.textContent = `${voterName} votó por`;
 
     const right = document.createElement('strong');
     right.textContent = room.players[targetUid]?.name || 'Jugador';
@@ -556,7 +603,33 @@ function renderActionPanel(room) {
     list.appendChild(row);
   });
 
-  dom.actionPanel.replaceChildren(title, subtitle, list);
+  const nodes = [title, list];
+
+  if (isHost) {
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'btn btn-primary btn-full';
+    nextBtn.textContent = 'Siguiente Tarjeta';
+    nextBtn.addEventListener('click', async () => {
+      AudioFX.playClick();
+      nextBtn.disabled = true;
+      try {
+        await GameEngine.startRound(room.roomId);
+      } catch (err) {
+        AudioFX.playError();
+        showToast(err.message, 'error');
+        nextBtn.disabled = false;
+      }
+    });
+    nodes.push(nextBtn);
+  } else {
+    const waitNote = document.createElement('p');
+    waitNote.className = 'hero-subtitle';
+    waitNote.textContent = 'Esperando a que el anfitrión pase a la siguiente tarjeta...';
+    nodes.push(waitNote);
+  }
+
+  dom.actionPanel.replaceChildren(...nodes);
 }
 
 function renderGameOverView(room) {
@@ -646,16 +719,21 @@ function enterRoom(roomId) {
   state.lastPlayerCount = 0;
 
   dom.topbarRoomCode.textContent = roomId;
-  dom.btnRoomPill.classList.remove('hidden');
+  dom.btnRoomPill.classList.add('hidden');
 
   GameEngine.subscribeToRoom(
     roomId,
     (roomData) => {
       state.roomData = roomData;
+      const showPillInGame =
+        roomData.status === 'playing' && Boolean(roomData.allowSpectators);
+      dom.btnRoomPill.classList.toggle('hidden', !showPillInGame);
+
       if (roomData.status === 'waiting') {
         switchView('waiting');
         renderWaitingView(roomData);
       } else if (roomData.status === 'gameover') {
+        dom.modalAction.classList.add('hidden');
         switchView('gameover');
         renderGameOverView(roomData);
       } else {
@@ -683,6 +761,7 @@ function exitToLobby(notice = null) {
   state.roomData = null;
   state.lastPhaseKey = null;
   dom.btnRoomPill.classList.add('hidden');
+  dom.modalAction.classList.add('hidden');
   dom.modalDeck.classList.add('hidden');
   dom.modalEditCard.classList.add('hidden');
   switchView('lobby');
@@ -706,11 +785,54 @@ function setupTiltEffect() {
 }
 
 function bindEvents() {
-  updateMuteIcon();
+  updateAudioUI();
+
+  // Desbloquear AudioContext e iniciar música en la primera interacción del usuario
+  const unlockAudio = () => {
+    AudioFX.unlockAndStartMusic();
+    document.removeEventListener('pointerdown', unlockAudio);
+    document.removeEventListener('keydown', unlockAudio);
+  };
+  document.addEventListener('pointerdown', unlockAudio, { passive: true });
+  document.addEventListener('keydown', unlockAudio, { passive: true });
+
   dom.btnMute.addEventListener('click', () => {
     const muted = AudioFX.toggleMute();
-    updateMuteIcon();
+    updateAudioUI();
     if (!muted) AudioFX.playClick();
+  });
+
+  dom.sliderMasterVolume.addEventListener('input', (e) => {
+    const pct = Number(e.target.value);
+    AudioFX.setMasterVolume(pct / 100);
+    updateAudioUI();
+  });
+
+  dom.sliderSfxVolume.addEventListener('input', (e) => {
+    const pct = Number(e.target.value);
+    AudioFX.setSfxVolume(pct / 100);
+    updateAudioUI();
+  });
+
+  dom.sliderMusicVolume.addEventListener('input', (e) => {
+    const pct = Number(e.target.value);
+    AudioFX.setMusicVolume(pct / 100);
+    updateAudioUI();
+  });
+
+  dom.btnAudioMixer.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dom.audioMixerPopover.classList.toggle('hidden');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (
+      !dom.audioMixerPopover.classList.contains('hidden') &&
+      !dom.audioMixerPopover.contains(e.target) &&
+      e.target !== dom.btnAudioMixer
+    ) {
+      dom.audioMixerPopover.classList.add('hidden');
+    }
   });
 
   dom.btnRoomPill.addEventListener('click', copyRoomCode);
@@ -735,12 +857,15 @@ function bindEvents() {
     AudioFX.playClick();
     dom.btnJoinRoom.disabled = true;
     try {
-      const roomId = await GameEngine.joinRoom(
+      const { roomId, asVoter } = await GameEngine.joinRoom(
         dom.inputCode.value,
         dom.inputName.value
       );
       enterRoom(roomId);
-      showToast(`Conectado a la sala ${roomId}`, 'success');
+      showToast(
+        asVoter ? `Conectado como votante a ${roomId}` : `Conectado a la sala ${roomId}`,
+        'success'
+      );
     } catch (err) {
       AudioFX.playError();
       showToast(err.message, 'error');
@@ -749,23 +874,19 @@ function bindEvents() {
     }
   });
 
-  dom.selectTargetScore.addEventListener('change', () => {
+  const syncSettings = () => {
     if (!state.roomId) return;
     GameEngine.updateSettings(
       state.roomId,
       dom.selectTargetScore.value,
-      dom.selectDebateDuration.value
+      dom.selectDebateDuration.value,
+      dom.chkAllowSpectators.checked
     );
-  });
+  };
 
-  dom.selectDebateDuration.addEventListener('change', () => {
-    if (!state.roomId) return;
-    GameEngine.updateSettings(
-      state.roomId,
-      dom.selectTargetScore.value,
-      dom.selectDebateDuration.value
-    );
-  });
+  dom.selectTargetScore.addEventListener('change', syncSettings);
+  dom.selectDebateDuration.addEventListener('change', syncSettings);
+  dom.chkAllowSpectators.addEventListener('change', syncSettings);
 
   dom.btnStartGame.addEventListener('click', async () => {
     AudioFX.playClick();

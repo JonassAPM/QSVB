@@ -24,10 +24,16 @@ service cloud.firestore {
 
       // Actualización de sala: validaciones estrictas anti-trampas
       allow update: if isSignedIn()
-                    // 1. El usuario debe pertenecer a la sala o estar uniéndose cuando hay < 3 jugadores
+                    // 1. El usuario debe pertenecer a la sala (jugador o espectador) o estar uniéndose
                     && (
                       request.auth.uid in resource.data.players
+                      || request.auth.uid in resource.data.spectators
                       || (resource.data.status == 'waiting' && resource.data.players.size() < 3)
+                      || (
+                        resource.data.allowSpectators == true
+                        && resource.data.status != 'gameover'
+                        && request.resource.data.spectators.size() <= 20
+                      )
                     )
                     // 2. El hostUid nunca puede ser robado ni alterado
                     && request.resource.data.hostUid == resource.data.hostUid
