@@ -293,7 +293,9 @@ function renderWaitingView(room) {
       const kickBtn = document.createElement('button');
       kickBtn.type = 'button';
       kickBtn.className = 'seat-kick-btn';
-      kickBtn.textContent = 'Expulsar';
+      kickBtn.setAttribute('aria-label', `Expulsar a ${player.name}`);
+      kickBtn.title = `Expulsar a ${player.name}`;
+      kickBtn.textContent = 'X';
       kickBtn.addEventListener('click', async () => {
         AudioFX.playClick();
         try {

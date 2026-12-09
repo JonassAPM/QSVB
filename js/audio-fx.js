@@ -19,10 +19,12 @@ const NOTE_FREQ = {
   G3: 196.0,
   'G#3': 207.65,
   A3: 220.0,
+  'A#3': 233.08,
   B3: 246.94,
   C4: 261.63,
   'C#4': 277.18,
-  D4: 293.66
+  D4: 293.66,
+  'D#3': 155.56
 };
 
 // Secuencia en corcheas (8th notes) de "En la gruta del rey de la montaña" (64 corcheas = 8 compases 4/4)
@@ -30,9 +32,9 @@ const MOUNTAIN_KING_STEPS = [
   // Compás 1 (Bm)
   { m: 'B2', b: 'B1' }, { m: 'C#3' }, { m: 'D3', b: 'F#2' }, { m: 'E3' },
   { m: 'F#3', b: 'B1' }, { m: 'D3' }, { m: 'F#3', b: 'F#2', dur: 2 }, null,
-  // Compás 2
-  { m: 'F3', b: 'B1' }, { m: 'C#3' }, { m: 'F3', b: 'F#2', dur: 2 }, null,
-  { m: 'E3', b: 'B1' }, { m: 'C3' }, { m: 'E3', b: 'F#2', dur: 2 }, null,
+  // Compás 2 (Bm: G - D# - G | F# - D - F#)
+  { m: 'G3', b: 'B1' }, { m: 'D#3' }, { m: 'G3', b: 'F#2', dur: 2 }, null,
+  { m: 'F#3', b: 'B1' }, { m: 'D3' }, { m: 'F#3', b: 'F#2', dur: 2 }, null,
   // Compás 3
   { m: 'B2', b: 'B1' }, { m: 'C#3' }, { m: 'D3', b: 'F#2' }, { m: 'E3' },
   { m: 'F#3', b: 'B1' }, { m: 'D3' }, { m: 'F#3', b: 'F#2', dur: 2 }, null,
@@ -42,14 +44,14 @@ const MOUNTAIN_KING_STEPS = [
   // Compás 5 (Modulación a F#m)
   { m: 'F#3', b: 'F#2' }, { m: 'G#3' }, { m: 'A3', b: 'C#3' }, { m: 'B3' },
   { m: 'C#4', b: 'F#2' }, { m: 'A3' }, { m: 'C#4', b: 'C#3', dur: 2 }, null,
-  // Compás 6
-  { m: 'D4', b: 'F#2' }, { m: 'A3' }, { m: 'D4', b: 'C#3', dur: 2 }, null,
+  // Compás 6 (F#m: D - A# - D | C# - A - C#)
+  { m: 'D4', b: 'F#2' }, { m: 'A#3' }, { m: 'D4', b: 'C#3', dur: 2 }, null,
   { m: 'C#4', b: 'F#2' }, { m: 'A3' }, { m: 'C#4', b: 'C#3', dur: 2 }, null,
   // Compás 7
   { m: 'F#3', b: 'F#2' }, { m: 'G#3' }, { m: 'A3', b: 'C#3' }, { m: 'B3' },
   { m: 'C#4', b: 'F#2' }, { m: 'A3' }, { m: 'C#4', b: 'C#3', dur: 2 }, null,
   // Compás 8
-  { m: 'D4', b: 'F#2' }, { m: 'A3' }, { m: 'D4', b: 'C#3', dur: 2 }, null,
+  { m: 'D4', b: 'F#2' }, { m: 'A#3' }, { m: 'D4', b: 'C#3', dur: 2 }, null,
   { m: 'C#4', b: 'F#2', dur: 3 }, null, null, null
 ];
 
