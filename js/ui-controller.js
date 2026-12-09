@@ -1062,6 +1062,40 @@ function bindEvents() {
     }
   });
 
+  // Evitar recarga accidental por deslizamiento (pull-to-refresh) en móvil y confirmación al salir de sala
+  let touchStartY = 0;
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length === 1) {
+        touchStartY = e.touches[0].clientY;
+      }
+    },
+    { passive: true }
+  );
+
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.touches.length !== 1) return;
+      const currentY = e.touches[0].clientY;
+      const isPullingDown = currentY > touchStartY;
+      const scrollableParent = e.target.closest?.('.modal-body, .deck-list');
+      const parentScrolled = scrollableParent && scrollableParent.scrollTop > 0;
+      if (window.scrollY <= 0 && isPullingDown && !parentScrolled) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+
+  window.addEventListener('beforeunload', (e) => {
+    if (state.roomId) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
   setupTiltEffect();
 }
 

@@ -11,6 +11,8 @@
 html {
   font-size: 16px;
   -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+  overscroll-behavior: none;
 }
 
 body {
@@ -27,6 +29,8 @@ body {
   display: flex;
   flex-direction: column;
   padding-bottom: env(safe-area-inset-bottom);
+  overscroll-behavior-y: contain;
+  overscroll-behavior: none;
 }
 
 /* Utilidades */
