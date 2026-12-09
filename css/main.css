@@ -1175,7 +1175,34 @@ body {
   grid-template-columns: 1fr;
   gap: 0.9rem;
   max-width: 640px;
-  margin: 1.15rem auto 0;
+  margin: 0.85rem auto 0;
+  width: 100%;
+}
+
+.vote-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin: 0.25rem 0;
+}
+
+.vote-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--accent-red), var(--accent-red-bright));
+  transition: width 0.35s var(--ease-spring);
+}
+
+.confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: calc(var(--z-modal) + 5);
 }
 
 @media (min-width: 600px) {

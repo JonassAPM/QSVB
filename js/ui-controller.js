@@ -19,6 +19,8 @@ const state = {
   lastPhaseKey: null,
   lastPlayerCount: 0,
   lastTickSecond: null,
+  lastVotesCount: 0,
+  lastScores: {},
   editingCardId: null
 };
 
@@ -62,7 +64,8 @@ const dom = {
   waitingVotersList: document.getElementById('waiting-voters-list'),
   waitingHostConfig: document.getElementById('waiting-host-config'),
   waitingDeckCard: document.getElementById('waiting-deck-card'),
-  selectTargetScore: document.getElementById('select-target-score'),
+  selectTotalRounds: document.getElementById('select-total-rounds'),
+  inputCustomRounds: document.getElementById('input-custom-rounds'),
   selectDebateDuration: document.getElementById('select-debate-duration'),
   chkAllowSpectators: document.getElementById('chk-allow-spectators'),
   btnStartGame: document.getElementById('btn-start-game'),
@@ -80,6 +83,7 @@ const dom = {
   timerSvgBox: document.getElementById('timer-svg-box'),
   timerProgressCircle: document.getElementById('timer-progress-circle'),
   timerSeconds: document.getElementById('timer-seconds'),
+  premiseCard: document.querySelector('.premise-card'),
   premiseText: document.getElementById('premise-text'),
   phaseInstruction: document.getElementById('phase-instruction'),
   btnGoVoting: document.getElementById('btn-go-voting'),
@@ -145,6 +149,59 @@ function switchView(targetKey) {
   });
 }
 
+function celebrateBurst(count = 42) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'confetti-canvas';
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  document.body.appendChild(canvas);
+
+  const ctx = canvas.getContext('2d');
+  const colors = ['#dc2626', '#ef4444', '#f4f4f5', '#a1a1aa'];
+  const particles = Array.from({ length: count }, () => ({
+    x: canvas.width * (0.3 + Math.random() * 0.4),
+    y: canvas.height * 0.45,
+    vx: (Math.random() - 0.5) * 14,
+    vy: -Math.random() * 13 - 4,
+    size: 4 + Math.random() * 5,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    alpha: 1,
+    rot: Math.random() * Math.PI * 2,
+    vRot: (Math.random() - 0.5) * 0.25
+  }));
+
+  let frame = 0;
+  const tick = () => {
+    frame += 1;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = false;
+    particles.forEach((p) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.42;
+      p.rot += p.vRot;
+      p.alpha -= 0.014;
+      if (p.alpha > 0) {
+        alive = true;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+    });
+    if (alive && frame < 110) {
+      requestAnimationFrame(tick);
+    } else {
+      canvas.remove();
+    }
+  };
+  requestAnimationFrame(tick);
+}
+
 function clearTimers() {
   if (state.timerInterval) {
     clearInterval(state.timerInterval);
@@ -159,8 +216,17 @@ function clearTimers() {
 
 function copyRoomCode() {
   if (!state.roomId) return;
+  AudioFX.playClick();
   navigator.clipboard?.writeText(state.roomId).then(
-    () => showToast(`Código ${state.roomId} copiado`, 'success'),
+    () => {
+      showToast(`Código ${state.roomId} copiado`, 'success');
+      if (dom.btnCopyCode) {
+        dom.btnCopyCode.textContent = '¡Copiado!';
+        setTimeout(() => {
+          dom.btnCopyCode.textContent = 'Copiar código';
+        }, 1500);
+      }
+    },
     () => showToast('No se pudo copiar al portapapeles', 'error')
   );
 }
@@ -315,10 +381,24 @@ function renderWaitingView(room) {
   dom.waitingSeats.replaceChildren(...seatNodes);
 
   // Configuración de partida (solo host)
-  dom.selectTargetScore.value = String(room.targetScore || 5);
+  const deckLen = Math.max(1, (room.deck || []).length);
+  const currentRounds = Math.min(room.totalRounds || 10, deckLen);
+  const isPreset = [5, 10, 15].includes(currentRounds);
+  dom.inputCustomRounds.max = String(deckLen);
+  if (isPreset && dom.selectTotalRounds.value !== 'custom') {
+    dom.selectTotalRounds.value = String(currentRounds);
+    dom.inputCustomRounds.classList.add('hidden');
+  } else {
+    dom.selectTotalRounds.value = 'custom';
+    dom.inputCustomRounds.classList.remove('hidden');
+    if (document.activeElement !== dom.inputCustomRounds) {
+      dom.inputCustomRounds.value = String(currentRounds);
+    }
+  }
   dom.selectDebateDuration.value = String(room.debateDuration ?? 60);
   dom.chkAllowSpectators.checked = Boolean(room.allowSpectators);
-  dom.selectTargetScore.disabled = !isHost;
+  dom.selectTotalRounds.disabled = !isHost;
+  dom.inputCustomRounds.disabled = !isHost;
   dom.selectDebateDuration.disabled = !isHost;
   dom.chkAllowSpectators.disabled = !isHost;
 
@@ -339,9 +419,10 @@ function renderGameView(room) {
   const deck = room.deck || [];
   const remainingCards = deck.filter((c) => !c.used).length;
 
+  const totalQ = Math.min(room.totalRounds || 10, deck.length || 10);
   dom.hudRoundLabel.textContent = isSpectator
-    ? `Ronda ${room.round} · Meta: ${room.targetScore} pts · Votante`
-    : `Ronda ${room.round} · Meta: ${room.targetScore} pts`;
+    ? `Pregunta ${room.round} de ${totalQ} · Votante`
+    : `Pregunta ${room.round} de ${totalQ}`;
   dom.gameDeckRemaining.textContent = String(remainingCards);
   dom.btnOpenDeckGame.classList.toggle('hidden', isSpectator);
 
@@ -357,18 +438,24 @@ function renderGameView(room) {
   };
   dom.hudPhaseBadge.textContent = phaseLabels[room.phase] || room.phase;
 
-  // Marcador superior
+  // Marcador superior con animación al subir puntos
   const scoreChips = order.map((uid) => {
     const p = room.players[uid];
+    const currentScore = p.score || 0;
+    const prevScore = state.lastScores[uid];
+    const gained = typeof prevScore === 'number' && currentScore > prevScore;
+    state.lastScores[uid] = currentScore;
+
     const chip = document.createElement('div');
     chip.className = uid === myUid ? 'score-chip is-me' : 'score-chip';
+    if (gained) chip.classList.add('score-pop');
 
     const nameSpan = document.createElement('span');
     nameSpan.textContent = p.name;
 
     const ptsSpan = document.createElement('span');
     ptsSpan.className = 'score-chip-pts';
-    ptsSpan.textContent = String(p.score || 0);
+    ptsSpan.textContent = String(currentScore);
 
     chip.append(nameSpan, ptsSpan);
     return chip;
@@ -446,15 +533,20 @@ function renderGameView(room) {
 function onPhaseEntered(room, isHost) {
   dom.timerContainer.classList.add('hidden');
   dom.btnGoVoting.classList.add('hidden');
+  dom.premiseCard?.classList.remove('urgent');
 
   if (room.phase === 'dealing') {
+    state.lastVotesCount = 0;
     dom.myRoleCard3d.classList.remove('is-flipped');
+    dom.myRoleFront.classList.remove('role-shine');
     dom.myRoleCard3d.classList.add('animate-deal-shake');
     AudioFX.playDeal();
 
     setTimeout(() => {
       dom.myRoleCard3d.classList.remove('animate-deal-shake');
       dom.myRoleCard3d.classList.add('is-flipped');
+      dom.myRoleFront.classList.add('role-shine');
+      AudioFX.playCardFlip();
     }, 1000);
 
     if (isHost) {
@@ -502,16 +594,22 @@ function onPhaseEntered(room, isHost) {
   }
 
   if (room.phase === 'voting') {
+    state.lastVotesCount = Object.keys(room.votes || {}).length;
     dom.phaseInstruction.textContent = 'Vota en secreto por quien mejor defendió su papel.';
+    AudioFX.playVotingBell();
     return;
   }
 
   if (room.phase === 'verdict') {
     dom.phaseInstruction.textContent = 'Veredicto de la ronda';
+    dom.actionPanel.classList.remove('shake-tie', 'modal-voted-flash');
     if (room.lastRoundWinner) {
       AudioFX.playWinChord();
+      celebrateBurst(40);
     } else {
       AudioFX.playError();
+      void dom.actionPanel.offsetWidth;
+      dom.actionPanel.classList.add('shake-tie');
     }
   }
 }
@@ -530,10 +628,11 @@ function startCountdownTimer(totalSeconds, endsAt, onComplete) {
     const isUrgent = secs <= 10 && secs > 0;
     dom.timerProgressCircle.classList.toggle('urgent', isUrgent);
     dom.timerSvgBox.classList.toggle('timer-urgent', isUrgent);
+    dom.premiseCard?.classList.toggle('urgent', isUrgent);
 
     if (secs <= 5 && secs > 0 && state.lastTickSecond !== secs) {
       state.lastTickSecond = secs;
-      AudioFX.playTick();
+      AudioFX.playTick(secs <= 3);
       if (secs === 5) AudioFX.vibrate([50, 50, 100]);
     }
 
@@ -564,6 +663,10 @@ function renderActionPanel(room) {
     const votes = room.votes || {};
     const myVote = votes[myUid];
     const votesCount = Object.keys(votes).length;
+    if (votesCount > state.lastVotesCount) {
+      AudioFX.playIncomingVote();
+    }
+    state.lastVotesCount = votesCount;
     const expectedVotes =
       (room.playerOrder || []).length + Object.keys(room.spectators || {}).length;
 
@@ -577,6 +680,14 @@ function renderActionPanel(room) {
     const subtitle = document.createElement('p');
     subtitle.className = 'hero-subtitle';
     subtitle.textContent = `${votesCount}/${expectedVotes} votos listos...`;
+
+    const progressTrack = document.createElement('div');
+    progressTrack.className = 'vote-progress-track';
+    const progressFill = document.createElement('div');
+    progressFill.className = 'vote-progress-fill';
+    const pct = expectedVotes > 0 ? Math.min(100, Math.round((votesCount / expectedVotes) * 100)) : 0;
+    progressFill.style.width = `${pct}%`;
+    progressTrack.appendChild(progressFill);
 
     const grid = document.createElement('div');
     grid.className = 'vote-options-grid';
@@ -616,6 +727,9 @@ function renderActionPanel(room) {
       btn.addEventListener('click', async () => {
         try {
           AudioFX.playVote();
+          dom.actionPanel.classList.remove('modal-voted-flash');
+          void dom.actionPanel.offsetWidth;
+          dom.actionPanel.classList.add('modal-voted-flash');
           await GameEngine.castVote(room.roomId, targetUid);
         } catch (err) {
           AudioFX.playError();
@@ -626,7 +740,7 @@ function renderActionPanel(room) {
       grid.appendChild(btn);
     });
 
-    dom.actionPanel.replaceChildren(title, subtitle, grid);
+    dom.actionPanel.replaceChildren(title, subtitle, progressTrack, grid);
     return;
   }
 
@@ -696,7 +810,9 @@ function renderActionPanel(room) {
 
 function renderGameOverView(room) {
   clearTimers();
-  AudioFX.playWinChord();
+  AudioFX.playVictoryFanfare();
+  celebrateBurst(75);
+  setTimeout(() => celebrateBurst(50), 450);
 
   const myUid = GameEngine.getCurrentUid();
   const isHost = room.hostUid === myUid;
@@ -706,7 +822,12 @@ function renderGameOverView(room) {
     .filter(Boolean)
     .sort((a, b) => (b.score || 0) - (a.score || 0));
 
-  dom.gameoverHeading.textContent = sortedPlayers[0]?.name || 'Ganador';
+  const topScore = sortedPlayers[0]?.score || 0;
+  const topWinners = sortedPlayers.filter((p) => (p.score || 0) === topScore);
+  dom.gameoverHeading.textContent =
+    topWinners.length > 1
+      ? `Empate · ${topWinners.map((p) => p.name).join(' y ')}`
+      : sortedPlayers[0]?.name || 'Ganador';
 
   const rows = sortedPlayers.map((p, idx) => {
     const row = document.createElement('div');
@@ -834,6 +955,7 @@ function exitToLobby(notice = null) {
   state.roomId = null;
   state.roomData = null;
   state.lastPhaseKey = null;
+  state.lastScores = {};
   dom.btnRoomPill.classList.add('hidden');
   dom.modalAction.classList.add('hidden');
   dom.modalDeck.classList.add('hidden');
@@ -978,20 +1100,37 @@ function bindEvents() {
 
   const syncSettings = () => {
     if (!state.roomId) return;
+    const deckLen = Math.max(1, (state.roomData?.deck || []).length);
+    let rounds = 10;
+    if (dom.selectTotalRounds.value === 'custom') {
+      dom.inputCustomRounds.classList.remove('hidden');
+      const raw = Math.floor(Number(dom.inputCustomRounds.value) || 1);
+      rounds = Math.max(1, Math.min(deckLen, raw));
+      dom.inputCustomRounds.value = String(rounds);
+    } else {
+      dom.inputCustomRounds.classList.add('hidden');
+      rounds = Math.min(deckLen, Number(dom.selectTotalRounds.value) || 10);
+    }
     GameEngine.updateSettings(
       state.roomId,
-      dom.selectTargetScore.value,
+      rounds,
       dom.selectDebateDuration.value,
       dom.chkAllowSpectators.checked
     );
   };
 
-  dom.selectTargetScore.addEventListener('change', syncSettings);
+  dom.selectTotalRounds.addEventListener('change', () => {
+    if (dom.selectTotalRounds.value === 'custom' && !dom.inputCustomRounds.value) {
+      dom.inputCustomRounds.value = String(Math.min(10, (state.roomData?.deck || []).length || 10));
+    }
+    syncSettings();
+  });
+  dom.inputCustomRounds.addEventListener('change', syncSettings);
   dom.selectDebateDuration.addEventListener('change', syncSettings);
   dom.chkAllowSpectators.addEventListener('change', syncSettings);
 
   dom.btnStartGame.addEventListener('click', async () => {
-    AudioFX.playClick();
+    AudioFX.playMatchStart();
     try {
       await GameEngine.startRound(state.roomId);
     } catch (err) {
@@ -1123,6 +1262,24 @@ function bindEvents() {
       e.preventDefault();
       e.returnValue = '';
     }
+  });
+
+  dom.inputCode.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') dom.btnJoinRoom.click();
+  });
+
+  dom.inputName.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      if (dom.inputCode.value.trim().length > 0) {
+        dom.btnJoinRoom.click();
+      } else {
+        dom.btnCreateRoom.click();
+      }
+    }
+  });
+
+  dom.inputNewCard.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') dom.btnAddCard.click();
   });
 
   setupTiltEffect();

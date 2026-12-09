@@ -94,7 +94,7 @@ export const GameEngine = {
       status: 'waiting',
       phase: 'waiting',
       round: 0,
-      targetScore: 5,
+      totalRounds: 10,
       debateDuration: 60,
       phaseEndsAt: null,
       createdAt: now,
@@ -295,10 +295,13 @@ export const GameEngine = {
     }
   },
 
-  async updateSettings(roomId, targetScore, debateDuration, allowSpectators) {
+  async updateSettings(roomId, totalRounds, debateDuration, allowSpectators) {
     const roomRef = doc(db, 'rooms', roomId);
+    const snap = await getDoc(roomRef);
+    const maxRounds = Math.max(1, (snap.exists() ? snap.data().deck?.length : 80) || 80);
+    const clampedRounds = Math.max(1, Math.min(maxRounds, Math.floor(Number(totalRounds) || 10)));
     await updateDoc(roomRef, {
-      targetScore: Number(targetScore),
+      totalRounds: clampedRounds,
       debateDuration: Number(debateDuration),
       allowSpectators: Boolean(allowSpectators)
     });
@@ -436,16 +439,16 @@ export const GameEngine = {
         };
       }
 
-      const reachedTarget =
-        winnerUid && updatedPlayers[winnerUid].score >= (data.targetScore || 5);
+      const reachedEnd =
+        (data.round || 1) >= Math.min(data.totalRounds || 10, (data.deck || []).length);
 
       tx.update(roomRef, {
         votes,
         players: updatedPlayers,
         lastRoundWinner: winnerUid,
         lastRoundVotes: votes,
-        status: reachedTarget ? 'gameover' : 'playing',
-        phase: reachedTarget ? 'gameover' : 'verdict',
+        status: reachedEnd ? 'gameover' : 'playing',
+        phase: reachedEnd ? 'gameover' : 'verdict',
         phaseEndsAt: null
       });
     });

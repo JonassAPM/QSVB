@@ -237,6 +237,68 @@
   transform: scale(0.96);
 }
 
+/* Destello y rebote al subir puntos */
+@keyframes scorePop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.18); box-shadow: 0 0 18px rgba(16, 185, 129, 0.55); border-color: var(--accent-emerald); }
+  100% { transform: scale(1); }
+}
+
+.score-chip.score-pop {
+  animation: scorePop 0.65s var(--ease-spring) forwards;
+}
+
+/* Pulso urgente en los últimos 10 segundos */
+@keyframes premiseUrgentPulse {
+  0%, 100% { border-color: var(--border-medium); }
+  50% { border-color: var(--accent-red); box-shadow: var(--shadow-card), 0 0 28px -6px rgba(220, 38, 38, 0.55); }
+}
+
+.premise-card.urgent {
+  animation: premiseUrgentPulse 0.85s ease-in-out infinite;
+}
+
+/* Destello diagonal al revelar tu personaje */
+@keyframes roleShineSweep {
+  0% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+  35% { opacity: 0.45; }
+  100% { transform: translateX(220%) skewX(-22deg); opacity: 0; }
+}
+
+.role-card-front.role-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+  pointer-events: none;
+  animation: roleShineSweep 0.85s ease-out forwards;
+}
+
+/* Sacudida en empate */
+@keyframes tieShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+.shake-tie {
+  animation: tieShake 0.45s ease-in-out;
+}
+
+/* Destello esmeralda al sellar voto */
+@keyframes votedFlash {
+  0% { box-shadow: var(--shadow-elevated); }
+  40% { box-shadow: var(--shadow-elevated), 0 0 32px rgba(16, 185, 129, 0.5); border-color: var(--accent-emerald); }
+  100% { box-shadow: var(--shadow-elevated); }
+}
+
+.modal-voted-flash {
+  animation: votedFlash 0.6s ease-out;
+}
+
 /* Respetar preferencia de movimiento reducido */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
