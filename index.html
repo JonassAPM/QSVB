@@ -12,11 +12,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="QSVB">
+  <meta name="apple-mobile-web-app-title" content="QTLR">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <title>¿Quién sale vivo del bar?</title>
+  <title>¿Quién tiene la razón?</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,7 +29,7 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-title">¿Quién sale vivo del bar?</span>
+      <span class="brand-title">¿Quién tiene la razón?</span>
     </div>
     <div class="topbar-actions">
       <button id="btn-room-pill" class="room-pill hidden" type="button" title="Copiar código de sala">
@@ -100,8 +100,8 @@
     <!-- VISTA 1: LOBBY -->
     <section id="view-lobby" class="view active" aria-labelledby="lobby-heading">
       <div class="hero-header">
-        <h1 id="lobby-heading" class="hero-title">¿Quién sale vivo del bar?</h1>
-        <p class="hero-tagline">Tres figuras históricas. Un debate sin piedad.</p>
+        <h1 id="lobby-heading" class="hero-title">¿Quién tiene la razón?</h1>
+        <p class="hero-tagline">3 personajes entran a un bar, pero una pregunta los juntará y cambiará el rumbo de la noche.</p>
       </div>
 
       <div class="surface-card lobby-grid">
@@ -125,6 +125,16 @@
             </button>
           </div>
         </div>
+      </div>
+
+      <div class="surface-card lobby-rules-card">
+        <div class="lobby-rules-info">
+          <h2 class="lobby-rules-title">Reglas del Bar</h2>
+          <p class="hero-subtitle">3 clasificaciones, 3 posturas, contextos por pregunta y acusaciones en vivo.</p>
+        </div>
+        <button id="btn-open-rules-lobby" class="btn btn-secondary" type="button">
+          Ver Reglas
+        </button>
       </div>
     </section>
 
@@ -210,9 +220,17 @@
           <span id="hud-phase-badge" class="phase-badge">Repartiendo</span>
         </div>
         <div id="hud-scoreboard" class="hud-scoreboard"></div>
-        <button id="btn-open-deck-game" class="btn btn-secondary btn-sm" type="button">
-          Mazo · <span id="game-deck-remaining">0</span>
-        </button>
+        <div class="hud-actions">
+          <button id="btn-open-rules-game" class="btn btn-secondary btn-sm" type="button">
+            Reglas
+          </button>
+          <button id="btn-open-penalty" class="btn btn-danger btn-sm hidden" type="button">
+            Penalización
+          </button>
+          <button id="btn-open-deck-game" class="btn btn-secondary btn-sm" type="button">
+            Mazo · <span id="game-deck-remaining">0</span>
+          </button>
+        </div>
       </div>
 
       <div class="stage-grid">
@@ -226,10 +244,15 @@
             </div>
             <div id="my-role-front" class="role-card-face role-card-front role-card-inner">
               <div>
-                <span class="role-tag">Tu Personaje</span>
+                <div class="role-badges-row">
+                  <span id="my-role-category" class="role-tag">Tu Personaje</span>
+                  <span id="my-role-stance" class="stance-badge">-</span>
+                </div>
                 <h2 id="my-role-title" class="role-title">-</h2>
+                <p id="my-role-bio" class="role-bio">-</p>
               </div>
               <div class="role-details">
+                <p id="my-role-context" class="role-context hidden">-</p>
                 <p id="my-role-focus" class="role-mindset">-</p>
               </div>
             </div>
@@ -349,6 +372,77 @@
         <button id="btn-save-edit-card" class="btn btn-primary btn-full" type="button">
           Guardar Cambios
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL REGLAS DEL JUEGO -->
+  <div id="modal-rules" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-rules-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="modal-rules-title" class="modal-title">Reglas de ¿Quién tiene la razón?</h2>
+        <button id="btn-close-rules-modal" class="icon-btn" type="button" aria-label="Cerrar reglas">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body rules-body">
+        <div class="rule-block">
+          <h3>1. La Mesa (3 Jugadores)</h3>
+          <p>En cada ronda los 3 jugadores reciben un personaje de una <strong>clasificación distinta</strong> (Autoridad y Dogma, Villanos y Caos, o Íconos Populares) y un <strong>rol distinto</strong> (<strong>A FAVOR</strong>, <strong>EN CONTRA</strong> o <strong>IMPARCIAL</strong>). Nadie repite clasificación ni rol en la misma ronda.</p>
+        </div>
+        <div class="rule-block">
+          <h3>2. Contexto y Actuación</h3>
+          <p>Cada pregunta trae un <strong>contexto único</strong> para tu personaje. Debes actuar como él defendería o atacaría esa postura, incluso si va en contra de sus valores habituales.</p>
+        </div>
+        <div class="rule-block">
+          <h3>3. Rotación por Ronda</h3>
+          <p>Después de cada ronda cambian automáticamente tu personaje, tu clasificación y tu rol.</p>
+        </div>
+        <div class="rule-block">
+          <h3>4. Votación Secreta</h3>
+          <p>Al terminar el debate, todos votan en secreto por quien mejor interpretó su papel. No puedes votarte a ti mismo. Quien tenga mayoría suma <strong>+1 punto</strong>.</p>
+        </div>
+        <div class="rule-block rule-block-alert">
+          <h3>5. Penalización (Alarma de Acusación)</h3>
+          <p>Si un jugador rompe una regla durante la partida, cualquiera de los 3 puede tocar <strong>Penalización</strong> y elegir a quién acusar. El reloj se pausa y salta una alarma para todos hasta que los 3 voten: si <strong>2 o más</strong> marcan al acusado, el acusado pierde <strong>1 punto</strong>; si solo el acusador lo marca, el acusador pierde <strong>1 punto</strong>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ELEGIR A QUIÉN ACUSAR -->
+  <div id="modal-accuse-pick" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-accuse-pick-title">
+    <div class="modal-panel modal-sm">
+      <div class="modal-header">
+        <h2 id="modal-accuse-pick-title" class="modal-title">Activar Penalización</h2>
+        <button id="btn-close-accuse-pick" class="icon-btn" type="button" aria-label="Cancelar acusación">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="hero-subtitle">¿A quién acusas de romper una regla? Se pausará el tiempo y todos deberán votar.</p>
+        <div id="accuse-pick-list" class="vote-options-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ALARMA DE ACUSACIÓN (BLOQUEANTE HASTA 3 VOTOS) -->
+  <div id="modal-accusation" class="modal-backdrop modal-alarm-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-accusation-title">
+    <div id="modal-accusation-panel" class="modal-panel modal-sm modal-alarm">
+      <div class="alarm-header">
+        <span class="alarm-badge">ACUSACIÓN · RELOJ PAUSADO</span>
+        <h2 id="modal-accusation-title" class="modal-title">¡Alarma de Penalización!</h2>
+        <p id="accusation-summary" class="hero-subtitle">-</p>
+      </div>
+      <div class="modal-body">
+        <p id="accusation-progress" class="form-label">0/3 votos listos...</p>
+        <div id="accusation-options" class="vote-options-grid"></div>
       </div>
     </div>
   </div>

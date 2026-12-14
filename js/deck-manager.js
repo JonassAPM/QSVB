@@ -1,5 +1,5 @@
 /**
- * Gestor de Mazos - ¿Quién sale vivo del bar?
+ * Gestor de Mazos - ¿Quién tiene la razón?
  * CRUD en vivo sobre Firestore + Exportación e Importación segura (.json).
  */
 
@@ -95,7 +95,7 @@ export const DeckManager = {
    */
   exportDeckJSON(deck) {
     const payload = {
-      game: 'QuienSaleVivoDelBar',
+      game: 'QuienTieneLaRazon',
       version: '1.0',
       exportedAt: new Date().toISOString(),
       totalCards: deck.length,
@@ -108,7 +108,7 @@ export const DeckManager = {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'mazo_quien_sale_vivo.json';
+    link.download = 'mazo_quien_tiene_la_razon.json';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

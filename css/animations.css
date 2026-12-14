@@ -299,6 +299,120 @@
   animation: votedFlash 0.6s ease-out;
 }
 
+/* ==========================================================================
+   Animaciones Emergentes y de Desplazamiento (Inicio + Todas las Vistas)
+   ========================================================================== */
+@keyframes slideDownIn {
+  0% { opacity: 0; transform: translateY(-18px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes emergeUp {
+  0% { opacity: 0; transform: translateY(22px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes emergePop {
+  0% { opacity: 0; transform: translateY(28px) scale(0.91); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes slideInLeft {
+  0% { opacity: 0; transform: translateX(-28px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInRight {
+  0% { opacity: 0; transform: translateX(28px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+/* Barra superior al abrir la página */
+.topbar {
+  animation: slideDownIn 0.45s var(--ease-smooth) backwards;
+}
+
+/* Inicio (#view-lobby): Contenido emergente escalonado */
+#view-lobby.active .hero-title {
+  animation: emergeUp 0.52s var(--ease-spring) 0.05s backwards;
+}
+#view-lobby.active .hero-tagline {
+  animation: emergeUp 0.52s var(--ease-spring) 0.14s backwards;
+}
+#view-lobby.active .lobby-grid {
+  animation: emergePop 0.58s var(--ease-spring) 0.2s backwards;
+}
+#view-lobby.active .form-group {
+  animation: slideInLeft 0.48s var(--ease-spring) 0.28s backwards;
+}
+#view-lobby.active .lobby-actions > *:nth-child(1) {
+  animation: emergeUp 0.45s var(--ease-spring) 0.34s backwards;
+}
+#view-lobby.active .lobby-actions > *:nth-child(2) {
+  animation: emergeUp 0.45s var(--ease-spring) 0.4s backwards;
+}
+#view-lobby.active .lobby-actions > *:nth-child(3) {
+  animation: slideInRight 0.48s var(--ease-spring) 0.46s backwards;
+}
+
+/* Sala de espera (#view-waiting): Desplazamiento lateral y cascada */
+#view-waiting.active .waiting-layout > .surface-card:first-child {
+  animation: slideInLeft 0.5s var(--ease-spring) 0.05s backwards;
+}
+#view-waiting.active .deck-summary-card {
+  animation: slideInRight 0.5s var(--ease-spring) 0.12s backwards;
+}
+#view-waiting.active .room-code-box {
+  animation: emergePop 0.45s var(--ease-spring) 0.14s backwards;
+}
+#view-waiting.active .bar-seat:nth-child(1) {
+  animation: emergeUp 0.42s var(--ease-spring) 0.18s backwards;
+}
+#view-waiting.active .bar-seat:nth-child(2) {
+  animation: emergeUp 0.42s var(--ease-spring) 0.25s backwards;
+}
+#view-waiting.active .bar-seat:nth-child(3) {
+  animation: emergeUp 0.42s var(--ease-spring) 0.32s backwards;
+}
+#view-waiting.active .waiting-actions {
+  animation: emergeUp 0.45s var(--ease-spring) 0.36s backwards;
+}
+
+/* Mesa de juego (#view-game): Desplazamiento por zonas */
+#view-game.active .game-hud {
+  animation: slideDownIn 0.45s var(--ease-spring) backwards;
+}
+#view-game.active .role-card-scene {
+  animation: slideInLeft 0.52s var(--ease-spring) 0.08s backwards;
+}
+#view-game.active .premise-card {
+  animation:
+    slideInRight 0.52s var(--ease-spring) 0.12s backwards,
+    premiseAmbient 4s ease-in-out 0.7s infinite;
+}
+
+/* Podio (#view-gameover): Entrada triunfal escalonada */
+#view-gameover.active .podium-card {
+  animation: emergePop 0.55s var(--ease-spring) backwards;
+}
+#view-gameover.active .podium-winner-name {
+  animation: emergeUp 0.5s var(--ease-spring) 0.12s backwards;
+}
+#view-gameover.active .standing-row:nth-child(1) {
+  animation: slideInLeft 0.45s var(--ease-spring) 0.2s backwards;
+}
+#view-gameover.active .standing-row:nth-child(2) {
+  animation: slideInLeft 0.45s var(--ease-spring) 0.28s backwards;
+}
+#view-gameover.active .standing-row:nth-child(3) {
+  animation: slideInLeft 0.45s var(--ease-spring) 0.36s backwards;
+}
+
+/* Gestor de mazos: desplazamiento en cartas */
+.deck-item {
+  animation: slideInLeft 0.32s var(--ease-spring) backwards;
+}
+
 /* Respetar preferencia de movimiento reducido */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

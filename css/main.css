@@ -1032,6 +1032,16 @@ body {
   position: relative;
 }
 
+.role-context {
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+  padding: 0.45rem 0.65rem;
+  border-left: 2px solid var(--accent-red);
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
 .role-mindset {
   font-size: 0.86rem;
   line-height: 1.4;
@@ -1059,19 +1069,62 @@ body {
   border: 1px solid rgba(220, 38, 38, 0.35);
 }
 
-.role-card-front[data-role="pope"] {
+.role-card-front[data-role="pope"],
+.role-card-front[data-role="moral"] {
   border-color: rgba(244, 244, 245, 0.45);
   box-shadow: var(--shadow-card), var(--glow-white);
 }
 
-.role-card-front[data-role="binladen"] {
+.role-card-front[data-role="binladen"],
+.role-card-front[data-role="radical"] {
   border-color: rgba(220, 38, 38, 0.55);
   box-shadow: var(--shadow-card), var(--glow-red);
 }
 
-.role-card-front[data-role="mandela"] {
+.role-card-front[data-role="mandela"],
+.role-card-front[data-role="icono"] {
   border-color: rgba(161, 161, 170, 0.45);
   box-shadow: var(--shadow-card), var(--glow-silver);
+}
+
+.role-badges-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.stance-badge {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-medium);
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.stance-badge.stance-favor {
+  background: var(--accent-emerald-dim);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6EE7B7;
+}
+
+.stance-badge.stance-contra {
+  background: var(--accent-red-dim);
+  border-color: rgba(220, 38, 38, 0.5);
+  color: #FCA5A5;
+}
+
+.stance-badge.stance-imparcial {
+  background: var(--accent-silver-dim);
+  border-color: rgba(161, 161, 170, 0.45);
+  color: #E4E4E7;
 }
 
 .role-tag {
@@ -1087,6 +1140,13 @@ body {
   font-size: 1.3rem;
   font-weight: 700;
   margin-top: 0.25rem;
+}
+
+.role-bio {
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
 }
 
 .role-quote {
@@ -1134,9 +1194,20 @@ body {
   transition: border-color 0.25s ease, transform 0.2s ease;
 }
 
-.table-player-card.role-pope { border-top: 3px solid var(--accent-white); }
-.table-player-card.role-binladen { border-top: 3px solid var(--accent-red); }
-.table-player-card.role-mandela { border-top: 3px solid var(--accent-silver); }
+.table-player-card.role-pope,
+.table-player-card.role-moral { border-top: 3px solid var(--accent-white); }
+.table-player-card.role-binladen,
+.table-player-card.role-radical { border-top: 3px solid var(--accent-red); }
+.table-player-card.role-mandela,
+.table-player-card.role-icono { border-top: 3px solid var(--accent-silver); }
+
+.table-player-role-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
 
 .table-player-head {
   display: flex;
@@ -1194,6 +1265,101 @@ body {
   border-radius: var(--radius-pill);
   background: linear-gradient(90deg, var(--accent-red), var(--accent-red-bright));
   transition: width 0.35s var(--ease-spring);
+}
+
+.lobby-rules-card {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.lobby-rules-title {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 0.2rem;
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.rules-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.rule-block {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+}
+
+.rule-block h3 {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.3rem;
+}
+
+.rule-block p {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.rule-block-alert {
+  border-color: rgba(220, 38, 38, 0.45);
+  background: var(--accent-red-dim);
+}
+
+.modal-alarm-backdrop {
+  background: rgba(20, 4, 6, 0.92);
+}
+
+.modal-alarm {
+  border: 1.5px solid rgba(220, 38, 38, 0.75);
+  box-shadow: var(--shadow-elevated), 0 0 36px rgba(220, 38, 38, 0.4);
+  animation: alarmPulse 1.3s ease-in-out infinite;
+}
+
+.alarm-header {
+  padding: 1.2rem 1.25rem 0.6rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.alarm-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.24rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-red);
+  color: #ffffff;
+}
+
+@keyframes alarmPulse {
+  0%, 100% {
+    box-shadow: var(--shadow-elevated), 0 0 28px rgba(220, 38, 38, 0.35);
+  }
+  50% {
+    box-shadow: var(--shadow-elevated), 0 0 44px rgba(239, 68, 68, 0.65);
+  }
 }
 
 .confetti-canvas {

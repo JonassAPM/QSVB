@@ -4,7 +4,12 @@
  */
 
 import { initAuth } from './firebase-config.js';
-import { CHARACTERS } from './default-deck.js';
+import {
+  CHARACTERS,
+  CHARACTER_CATEGORIES,
+  DEBATE_ROLES,
+  getRoleLegend
+} from './default-deck.js';
 import { AudioFX } from './audio-fx.js';
 import { DeckManager } from './deck-manager.js';
 import { GameEngine } from './game-engine.js';
@@ -21,6 +26,9 @@ const state = {
   lastTickSecond: null,
   lastVotesCount: 0,
   lastScores: {},
+  lastAccusationId: null,
+  lastAccusationResultId: null,
+  lastPremiseAnimKey: null,
   editingCardId: null
 };
 
@@ -54,6 +62,7 @@ const dom = {
   inputCode: document.getElementById('input-room-code'),
   btnCreateRoom: document.getElementById('btn-create-room'),
   btnJoinRoom: document.getElementById('btn-join-room'),
+  btnOpenRulesLobby: document.getElementById('btn-open-rules-lobby'),
 
   // Waiting
   waitingLayout: document.querySelector('.waiting-layout'),
@@ -77,6 +86,8 @@ const dom = {
   hudRoundLabel: document.getElementById('hud-round-label'),
   hudPhaseBadge: document.getElementById('hud-phase-badge'),
   hudScoreboard: document.getElementById('hud-scoreboard'),
+  btnOpenRulesGame: document.getElementById('btn-open-rules-game'),
+  btnOpenPenalty: document.getElementById('btn-open-penalty'),
   btnOpenDeckGame: document.getElementById('btn-open-deck-game'),
   gameDeckRemaining: document.getElementById('game-deck-remaining'),
   timerContainer: document.getElementById('timer-container'),
@@ -93,7 +104,11 @@ const dom = {
   roleCardScene: document.getElementById('role-card-scene'),
   myRoleCard3d: document.getElementById('my-role-card-3d'),
   myRoleFront: document.getElementById('my-role-front'),
+  myRoleCategory: document.getElementById('my-role-category'),
+  myRoleStance: document.getElementById('my-role-stance'),
   myRoleTitle: document.getElementById('my-role-title'),
+  myRoleBio: document.getElementById('my-role-bio'),
+  myRoleContext: document.getElementById('my-role-context'),
   myRoleFocus: document.getElementById('my-role-focus'),
 
   // Table & Floating Action Modal
@@ -120,7 +135,18 @@ const dom = {
   modalEditCard: document.getElementById('modal-edit-card'),
   btnCloseEditModal: document.getElementById('btn-close-edit-modal'),
   inputEditCardText: document.getElementById('input-edit-card-text'),
-  btnSaveEditCard: document.getElementById('btn-save-edit-card')
+  btnSaveEditCard: document.getElementById('btn-save-edit-card'),
+
+  // Rules & Accusation Modals
+  modalRules: document.getElementById('modal-rules'),
+  btnCloseRulesModal: document.getElementById('btn-close-rules-modal'),
+  modalAccusePick: document.getElementById('modal-accuse-pick'),
+  btnCloseAccusePick: document.getElementById('btn-close-accuse-pick'),
+  accusePickList: document.getElementById('accuse-pick-list'),
+  modalAccusation: document.getElementById('modal-accusation'),
+  accusationSummary: document.getElementById('accusation-summary'),
+  accusationProgress: document.getElementById('accusation-progress'),
+  accusationOptions: document.getElementById('accusation-options')
 };
 
 function showToast(message, type = 'info') {
@@ -462,21 +488,46 @@ function renderGameView(room) {
   });
   dom.hudScoreboard.replaceChildren(...scoreChips);
 
-  // Tu carta de rol (minimalista: solo título + leyenda de comportamiento)
+  // Tu carta de rol (clasificación, postura, título y leyenda dinámica según el rol)
   const myPlayer = room.players[myUid];
   const myRole = myPlayer?.roleId ? CHARACTERS[myPlayer.roleId] : null;
+  const myStanceId = myPlayer?.stanceId || 'favor';
+  const myStance = DEBATE_ROLES[myStanceId];
   if (myRole) {
-    dom.myRoleFront.dataset.role = myRole.id;
+    const cat = CHARACTER_CATEGORIES[myRole.category];
+    dom.myRoleFront.dataset.role = myRole.category || myRole.id;
+    dom.myRoleFront.dataset.stance = myStanceId;
+    if (dom.myRoleCategory) {
+      dom.myRoleCategory.textContent = cat ? cat.label : 'Tu Personaje';
+    }
+    if (dom.myRoleStance) {
+      dom.myRoleStance.textContent = myStance ? myStance.label : '-';
+      dom.myRoleStance.className = `stance-badge stance-${myStanceId}`;
+    }
     dom.myRoleTitle.textContent = myRole.title;
-    dom.myRoleFocus.textContent = myRole.debateFocus;
+    if (dom.myRoleBio) {
+      dom.myRoleBio.textContent = myRole.bio || myRole.subtitle || '';
+    }
+    const legend = getRoleLegend(myRole, myStanceId, room.currentPremise);
+    if (dom.myRoleContext) {
+      if (room.phase !== 'dealing' && legend.context) {
+        dom.myRoleContext.textContent = `Contexto: ${legend.context}`;
+        dom.myRoleContext.classList.remove('hidden');
+      } else {
+        dom.myRoleContext.classList.add('hidden');
+      }
+    }
+    dom.myRoleFocus.textContent = legend.acting;
   }
 
-  // Tarjetas de los 3 jugadores en mesa (sin flancos débiles)
+  // Tarjetas de los 3 jugadores en mesa (personaje + rol de debate)
   const tableCards = order.map((uid) => {
     const p = room.players[uid];
     const role = p.roleId ? CHARACTERS[p.roleId] : null;
+    const stanceId = p.stanceId || null;
+    const stance = stanceId ? DEBATE_ROLES[stanceId] : null;
     const card = document.createElement('article');
-    card.className = `table-player-card ${role ? `role-${role.id}` : ''}`;
+    card.className = `table-player-card ${role ? `role-${role.category || role.id}` : ''}`;
 
     if (room.phase === 'verdict' && room.lastRoundWinner === uid) {
       card.classList.add('winner-highlight');
@@ -495,6 +546,9 @@ function renderGameView(room) {
 
     head.append(pName, pPts);
 
+    const pRoleRow = document.createElement('div');
+    pRoleRow.className = 'table-player-role-row';
+
     const pRole = document.createElement('div');
     pRole.className = 'table-player-role';
     pRole.textContent =
@@ -504,7 +558,16 @@ function renderGameView(room) {
           ? role.title
           : '-';
 
-    card.append(head, pRole);
+    pRoleRow.appendChild(pRole);
+
+    if (room.phase !== 'dealing' && stance) {
+      const pStance = document.createElement('span');
+      pStance.className = `stance-badge stance-${stanceId}`;
+      pStance.textContent = stance.label;
+      pRoleRow.appendChild(pStance);
+    }
+
+    card.append(head, pRoleRow);
     return card;
   });
   dom.tablePlayersGrid.replaceChildren(...tableCards);
@@ -518,16 +581,30 @@ function renderGameView(room) {
     dom.premiseText.textContent = room.currentPremise?.text || '';
   }
 
-  // Manejar transiciones de fase (animaciones + timers)
-  const phaseKey = `${room.round}_${room.phase}`;
+  // Botón de penalización disponible para los 3 jugadores en premisa/debate sin acusación activa
+  if (dom.btnOpenPenalty) {
+    const canAccuse =
+      !isSpectator &&
+      (room.phase === 'premise' || room.phase === 'debate') &&
+      !room.accusation?.active;
+    dom.btnOpenPenalty.classList.toggle('hidden', !canAccuse);
+  }
+
+  // Manejar transiciones de fase (animaciones + timers + pausa por acusación)
+  const phaseKey = `${room.round}_${room.phase}_${Boolean(room.accusation?.active)}_${room.phaseEndsAt || 0}`;
   if (state.lastPhaseKey !== phaseKey) {
     state.lastPhaseKey = phaseKey;
     clearTimers();
-    onPhaseEntered(room, isHost);
+    if (!room.accusation?.active) {
+      onPhaseEntered(room, isHost);
+    }
   }
 
   // Renderizado continuo del panel de acción en voting / verdict
   renderActionPanel(room);
+
+  // Alarma de acusación y resultado
+  renderAccusationOverlay(room);
 }
 
 function onPhaseEntered(room, isHost) {
@@ -560,18 +637,25 @@ function onPhaseEntered(room, isHost) {
   dom.myRoleCard3d.classList.add('is-flipped');
 
   if (room.phase === 'premise') {
-    dom.premiseText.classList.remove('animate-premise-drop');
-    void dom.premiseText.offsetWidth;
-    dom.premiseText.classList.add('animate-premise-drop');
+    const premiseAnimKey = `${room.round}_premise`;
+    if (state.lastPremiseAnimKey !== premiseAnimKey) {
+      state.lastPremiseAnimKey = premiseAnimKey;
+      dom.premiseText.classList.remove('animate-premise-drop');
+      void dom.premiseText.offsetWidth;
+      dom.premiseText.classList.add('animate-premise-drop');
+      AudioFX.playDeal();
+    }
     dom.phaseInstruction.textContent = 'Lee la premisa y asume tu papel.';
-    AudioFX.playDeal();
 
     if (isHost) {
+      const remaining = room.phaseEndsAt
+        ? Math.max(500, room.phaseEndsAt - Date.now())
+        : 5000;
       state.hostPhaseTimeout = setTimeout(() => {
         const durationMs =
           room.debateDuration > 0 ? room.debateDuration * 1000 : null;
         GameEngine.advancePhase(room.roomId, 'premise', 'debate', durationMs);
-      }, 5000);
+      }, remaining);
     }
     return;
   }
@@ -699,6 +783,7 @@ function renderActionPanel(room) {
     candidates.forEach((targetUid) => {
       const targetPlayer = room.players[targetUid];
       const role = targetPlayer?.roleId ? CHARACTERS[targetPlayer.roleId] : null;
+      const stance = targetPlayer?.stanceId ? DEBATE_ROLES[targetPlayer.stanceId] : null;
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -713,7 +798,11 @@ function renderActionPanel(room) {
 
       const roleEl = document.createElement('span');
       roleEl.className = 'form-label';
-      roleEl.textContent = role ? role.title : '';
+      roleEl.textContent = role
+        ? stance
+          ? `${role.title} · ${stance.label}`
+          : role.title
+        : '';
 
       btn.append(nameEl, roleEl);
 
@@ -806,6 +895,101 @@ function renderActionPanel(room) {
   }
 
   dom.actionPanel.replaceChildren(...nodes);
+}
+
+function renderAccusationOverlay(room) {
+  const acc = room.accusation;
+  const myUid = GameEngine.getCurrentUid();
+
+  // Notificar resultado cuando termina una acusación
+  const res = room.lastAccusationResult;
+  if (res?.id && res.id !== state.lastAccusationResultId) {
+    state.lastAccusationResultId = res.id;
+    const penalizedName = room.players?.[res.penalizedUid]?.name || 'Jugador';
+    if (res.approved) {
+      AudioFX.playError();
+      showToast(`¡Acusación aprobada! ${penalizedName} pierde 1 punto.`, 'error');
+    } else {
+      AudioFX.playError();
+      showToast(`¡Acusación sin respaldo! ${penalizedName} pierde 1 punto.`, 'error');
+    }
+  }
+
+  if (!acc?.active) {
+    dom.modalAccusation.classList.add('hidden');
+    state.lastAccusationId = null;
+    return;
+  }
+
+  // Alarma al abrirse por primera vez
+  if (state.lastAccusationId !== acc.id) {
+    state.lastAccusationId = acc.id;
+    dom.modalAccusePick.classList.add('hidden');
+    AudioFX.playError();
+    if (navigator.vibrate) navigator.vibrate([80, 60, 120]);
+  }
+
+  dom.modalAccusation.classList.remove('hidden');
+
+  const accuserName = room.players?.[acc.accuserUid]?.name || 'Jugador';
+  const targetName = room.players?.[acc.targetUid]?.name || 'Jugador';
+  dom.accusationSummary.textContent = `${accuserName} acusa a ${targetName} de romper una regla. Voten a quién acusan:`;
+
+  const votes = acc.votes || {};
+  const votesCount = Object.keys(votes).length;
+  const expected = (room.playerOrder || []).length;
+  dom.accusationProgress.textContent = `${votesCount}/${expected} votos listos...`;
+
+  const isPlayer = Boolean(room.players?.[myUid]);
+  const myVote = votes[myUid];
+
+  if (!isPlayer) {
+    const info = document.createElement('p');
+    info.className = 'hero-subtitle';
+    info.textContent = 'Los 3 jugadores están votando la penalización...';
+    dom.accusationOptions.replaceChildren(info);
+    return;
+  }
+
+  const buttons = (room.playerOrder || []).map((uid) => {
+    const p = room.players[uid];
+    const role = p?.roleId ? CHARACTERS[p.roleId] : null;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className =
+      myVote === uid ? 'vote-candidate-btn selected' : 'vote-candidate-btn';
+    btn.disabled = Boolean(myVote);
+
+    const nameEl = document.createElement('strong');
+    nameEl.textContent =
+      uid === acc.targetUid ? `${p.name} · Acusado` : p.name;
+
+    const roleEl = document.createElement('span');
+    roleEl.className = 'form-label';
+    roleEl.textContent = role ? role.title : '';
+
+    btn.append(nameEl, roleEl);
+
+    if (myVote === uid) {
+      const stamp = document.createElement('span');
+      stamp.className = 'vote-stamp-badge vote-stamp';
+      stamp.textContent = 'MARCADO';
+      btn.appendChild(stamp);
+    }
+
+    btn.addEventListener('click', async () => {
+      try {
+        AudioFX.playVote();
+        await GameEngine.castAccusationVote(state.roomId, uid);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    return btn;
+  });
+
+  dom.accusationOptions.replaceChildren(...buttons);
 }
 
 function renderGameOverView(room) {
@@ -1227,6 +1411,71 @@ function bindEvents() {
       showToast('Carta actualizada', 'success');
     } catch (err) {
       showToast(err.message, 'error');
+    }
+  });
+
+  // Reglas (Lobby + Partida)
+  const openRules = () => {
+    AudioFX.playClick();
+    dom.modalRules.classList.remove('hidden');
+  };
+  dom.btnOpenRulesLobby?.addEventListener('click', openRules);
+  dom.btnOpenRulesGame?.addEventListener('click', openRules);
+  dom.btnCloseRulesModal?.addEventListener('click', () => {
+    AudioFX.playClick();
+    dom.modalRules.classList.add('hidden');
+  });
+  dom.modalRules?.addEventListener('click', (e) => {
+    if (e.target === dom.modalRules) {
+      dom.modalRules.classList.add('hidden');
+    }
+  });
+
+  // Penalización: elegir a quién acusar
+  dom.btnOpenPenalty?.addEventListener('click', () => {
+    const room = state.roomData;
+    const myUid = GameEngine.getCurrentUid();
+    if (!room || !myUid || room.accusation?.active) return;
+
+    AudioFX.playClick();
+    const candidates = (room.playerOrder || []).filter((uid) => uid !== myUid);
+    const buttons = candidates.map((targetUid) => {
+      const targetPlayer = room.players?.[targetUid];
+      const role = targetPlayer?.roleId ? CHARACTERS[targetPlayer.roleId] : null;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'vote-candidate-btn';
+
+      const nameEl = document.createElement('strong');
+      nameEl.textContent = targetPlayer?.name || 'Jugador';
+      const roleEl = document.createElement('span');
+      roleEl.className = 'form-label';
+      roleEl.textContent = role ? role.title : '';
+
+      btn.append(nameEl, roleEl);
+      btn.addEventListener('click', async () => {
+        try {
+          AudioFX.playError();
+          dom.modalAccusePick.classList.add('hidden');
+          await GameEngine.startAccusation(state.roomId, targetUid);
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+      return btn;
+    });
+
+    dom.accusePickList.replaceChildren(...buttons);
+    dom.modalAccusePick.classList.remove('hidden');
+  });
+
+  dom.btnCloseAccusePick?.addEventListener('click', () => {
+    AudioFX.playClick();
+    dom.modalAccusePick.classList.add('hidden');
+  });
+  dom.modalAccusePick?.addEventListener('click', (e) => {
+    if (e.target === dom.modalAccusePick) {
+      dom.modalAccusePick.classList.add('hidden');
     }
   });
 

@@ -14,7 +14,12 @@ import {
   onSnapshot,
   runTransaction
 } from './firebase-config.js';
-import { createDefaultDeck, ROLE_IDS } from './default-deck.js';
+import {
+  createDefaultDeck,
+  CHARACTERS,
+  CATEGORY_IDS,
+  STANCE_IDS
+} from './default-deck.js';
 import { Security } from './security.js';
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -36,33 +41,74 @@ function shuffleArray(arr) {
   return copy;
 }
 
-/**
- * Asigna los 3 roles a los 3 jugadores evitando que alguien repita
- * el mismo personaje 3 veces seguidas.
- */
-function assignRolesAvoidingStreaks(players, playerOrder) {
+function pickDistinctPermutation(items, players, playerOrder, historyKey) {
   const validPermutations = [
-    [ROLE_IDS[0], ROLE_IDS[1], ROLE_IDS[2]],
-    [ROLE_IDS[0], ROLE_IDS[2], ROLE_IDS[1]],
-    [ROLE_IDS[1], ROLE_IDS[0], ROLE_IDS[2]],
-    [ROLE_IDS[1], ROLE_IDS[2], ROLE_IDS[0]],
-    [ROLE_IDS[2], ROLE_IDS[0], ROLE_IDS[1]],
-    [ROLE_IDS[2], ROLE_IDS[1], ROLE_IDS[0]]
+    [items[0], items[1], items[2]],
+    [items[0], items[2], items[1]],
+    [items[1], items[0], items[2]],
+    [items[1], items[2], items[0]],
+    [items[2], items[0], items[1]],
+    [items[2], items[1], items[0]]
   ];
 
   const shuffledPerms = shuffleArray(validPermutations);
-  for (const perm of shuffledPerms) {
-    const ok = playerOrder.every((uid, idx) => {
-      const history = players[uid]?.roleHistory || [];
+
+  // Priorizar que ningún jugador repita el valor de la ronda anterior
+  const allChanged = shuffledPerms.find((perm) =>
+    playerOrder.every((uid, idx) => {
+      const history = players[uid]?.[historyKey] || [];
+      if (history.length === 0) return true;
+      return history[history.length - 1] !== perm[idx];
+    })
+  );
+  if (allChanged) return allChanged;
+
+  // Respaldo: evitar 3 seguidas iguales
+  const noStreak = shuffledPerms.find((perm) =>
+    playerOrder.every((uid, idx) => {
+      const history = players[uid]?.[historyKey] || [];
       if (history.length < 2) return true;
-      const lastTwoSame =
+      return !(
         history[history.length - 1] === perm[idx] &&
-        history[history.length - 2] === perm[idx];
-      return !lastTwoSame;
-    });
-    if (ok) return perm;
-  }
-  return shuffledPerms[0];
+        history[history.length - 2] === perm[idx]
+      );
+    })
+  );
+  return noStreak || shuffledPerms[0];
+}
+
+/**
+ * Asigna a los 3 jugadores:
+ * - 3 clasificaciones distintas (cambiando respecto a la ronda anterior).
+ * - 1 personaje aleatorio de cada clasificación (evitando repetir recientes).
+ * - 3 roles de debate distintos: favor, contra, imparcial (cambiando respecto a la ronda anterior).
+ */
+function assignRoundIdentities(players, playerOrder) {
+  const assignedCategories = pickDistinctPermutation(
+    CATEGORY_IDS,
+    players,
+    playerOrder,
+    'categoryHistory'
+  );
+  const assignedStances = pickDistinctPermutation(
+    STANCE_IDS,
+    players,
+    playerOrder,
+    'stanceHistory'
+  );
+
+  const allCharacters = Object.values(CHARACTERS);
+  const assignedRoles = playerOrder.map((uid, idx) => {
+    const category = assignedCategories[idx];
+    const pool = allCharacters.filter((c) => c.category === category);
+    const history = players[uid]?.roleHistory || [];
+    const freshPool = pool.filter((c) => !history.includes(c.id));
+    const candidates = freshPool.length > 0 ? freshPool : pool;
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    return chosen.id;
+  });
+
+  return { assignedCategories, assignedRoles, assignedStances };
 }
 
 export const GameEngine = {
@@ -104,7 +150,11 @@ export const GameEngine = {
           name: nameCheck.value,
           score: 0,
           roleId: null,
+          categoryId: null,
+          stanceId: null,
           roleHistory: [],
+          categoryHistory: [],
+          stanceHistory: [],
           connected: true,
           joinedAt: now
         }
@@ -115,6 +165,8 @@ export const GameEngine = {
       votes: {},
       lastRoundWinner: null,
       lastRoundVotes: {},
+      accusation: null,
+      lastAccusationResult: null,
       deck: createDefaultDeck()
     };
 
@@ -179,7 +231,11 @@ export const GameEngine = {
           name: nameCheck.value,
           score: 0,
           roleId: null,
+          categoryId: null,
+          stanceId: null,
           roleHistory: [],
+          categoryHistory: [],
+          stanceHistory: [],
           connected: true,
           joinedAt: Date.now()
         };
@@ -341,14 +397,23 @@ export const GameEngine = {
         c.id === chosenCard.id ? { ...c, used: true } : c
       );
 
-      const assignedRoles = assignRolesAvoidingStreaks(data.players, playerOrder);
+      const { assignedCategories, assignedRoles, assignedStances } = assignRoundIdentities(
+        data.players,
+        playerOrder
+      );
       const updatedPlayers = { ...data.players };
       playerOrder.forEach((pUid, idx) => {
-        const prevHistory = updatedPlayers[pUid].roleHistory || [];
+        const prevRoleHistory = updatedPlayers[pUid].roleHistory || [];
+        const prevCatHistory = updatedPlayers[pUid].categoryHistory || [];
+        const prevStanceHistory = updatedPlayers[pUid].stanceHistory || [];
         updatedPlayers[pUid] = {
           ...updatedPlayers[pUid],
           roleId: assignedRoles[idx],
-          roleHistory: [...prevHistory.slice(-4), assignedRoles[idx]]
+          categoryId: assignedCategories[idx],
+          stanceId: assignedStances[idx],
+          roleHistory: [...prevRoleHistory.slice(-5), assignedRoles[idx]],
+          categoryHistory: [...prevCatHistory.slice(-4), assignedCategories[idx]],
+          stanceHistory: [...prevStanceHistory.slice(-4), assignedStances[idx]]
         };
       });
 
@@ -362,6 +427,7 @@ export const GameEngine = {
         votes: {},
         lastRoundWinner: null,
         lastRoundVotes: {},
+        accusation: null,
         deck: updatedDeck
       });
     });
@@ -377,6 +443,7 @@ export const GameEngine = {
       const data = snap.data();
       if (data.hostUid !== uid) return;
       if (data.phase !== expectedCurrentPhase) return;
+      if (data.accusation?.active) return;
 
       tx.update(roomRef, {
         phase: nextPhase,
@@ -470,7 +537,11 @@ export const GameEngine = {
           ...updatedPlayers[pUid],
           score: 0,
           roleId: null,
-          roleHistory: []
+          categoryId: null,
+          stanceId: null,
+          roleHistory: [],
+          categoryHistory: [],
+          stanceHistory: []
         };
       });
 
@@ -483,7 +554,120 @@ export const GameEngine = {
         currentPremise: null,
         votes: {},
         lastRoundWinner: null,
-        lastRoundVotes: {}
+        lastRoundVotes: {},
+        accusation: null,
+        lastAccusationResult: null
+      });
+    });
+  },
+
+  async startAccusation(roomId, targetUid) {
+    const uid = this.getCurrentUid();
+    if (!uid) throw new Error('Sesión no autenticada.');
+    if (!targetUid || targetUid === uid) {
+      throw new Error('Debes elegir a otro jugador para acusar.');
+    }
+
+    const roomRef = doc(db, 'rooms', roomId);
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(roomRef);
+      if (!snap.exists()) throw new Error('La sala ya no existe.');
+      const data = snap.data();
+
+      if (!data.players?.[uid] || !data.players?.[targetUid]) {
+        throw new Error('Jugador no válido para acusación.');
+      }
+
+      if (data.phase !== 'premise' && data.phase !== 'debate') {
+        throw new Error('Solo puedes activar una penalización durante la premisa o el debate.');
+      }
+
+      if (data.accusation?.active) {
+        throw new Error('Ya hay una acusación activa en la mesa.');
+      }
+
+      const pausedRemainingMs = data.phaseEndsAt
+        ? Math.max(1000, data.phaseEndsAt - Date.now())
+        : null;
+
+      tx.update(roomRef, {
+        phaseEndsAt: null,
+        accusation: {
+          id: `acc_${Date.now()}`,
+          active: true,
+          accuserUid: uid,
+          targetUid,
+          pausedPhase: data.phase,
+          pausedRemainingMs,
+          votes: {},
+          startedAt: Date.now()
+        }
+      });
+    });
+  },
+
+  async castAccusationVote(roomId, votedUid) {
+    const myUid = this.getCurrentUid();
+    if (!myUid) throw new Error('Sesión no autenticada.');
+
+    const roomRef = doc(db, 'rooms', roomId);
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(roomRef);
+      if (!snap.exists()) throw new Error('La sala ya no existe.');
+      const data = snap.data();
+
+      const acc = data.accusation;
+      if (!acc?.active) {
+        throw new Error('No hay ninguna acusación activa.');
+      }
+
+      if (!data.players?.[myUid] || !data.players?.[votedUid]) {
+        throw new Error('Solo los 3 jugadores de la mesa pueden votar en la acusación.');
+      }
+
+      const votes = { ...(acc.votes || {}), [myUid]: votedUid };
+      const expectedVotes = (data.playerOrder || []).length;
+
+      if (Object.keys(votes).length < expectedVotes) {
+        tx.update(roomRef, {
+          accusation: {
+            ...acc,
+            votes
+          }
+        });
+        return;
+      }
+
+      // Si 2 o más jugadores marcan al acusado, se le resta 1 punto al acusado.
+      // Si solo 1 (o ninguno) lo marca, se le resta 1 punto al acusador.
+      const targetVotes = Object.values(votes).filter((v) => v === acc.targetUid).length;
+      const approved = targetVotes >= 2;
+      const penalizedUid = approved ? acc.targetUid : acc.accuserUid;
+
+      const updatedPlayers = { ...data.players };
+      if (updatedPlayers[penalizedUid]) {
+        updatedPlayers[penalizedUid] = {
+          ...updatedPlayers[penalizedUid],
+          score: (updatedPlayers[penalizedUid].score || 0) - 1
+        };
+      }
+
+      const resumedEndsAt = acc.pausedRemainingMs
+        ? Date.now() + acc.pausedRemainingMs
+        : null;
+
+      tx.update(roomRef, {
+        players: updatedPlayers,
+        phaseEndsAt: resumedEndsAt,
+        accusation: null,
+        lastAccusationResult: {
+          id: acc.id,
+          accuserUid: acc.accuserUid,
+          targetUid: acc.targetUid,
+          penalizedUid,
+          approved,
+          at: Date.now()
+        }
       });
     });
   }
