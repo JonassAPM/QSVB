@@ -973,9 +973,9 @@ const PREMISE_CONTEXTS = {
     imparcial: 'Usa la espiritualidad solo cuando le conviene y observa la religión como el negocio más rentable de la historia.'
   },
   c_09: {
-    favor: 'Sus padres lo acaban de humillar en la cena familiar y llegó al bar dispuesto a quemar todos los puentes.',
-    contra: 'Depende todavía de la herencia familiar o de la culpa materna y no se atreve a soltar el cordón.',
-    imparcial: 'Cree que todas las familias son tóxicas en secreto, pero cada quien decide cuándo cobrar la factura.'
+    favor: 'Sus padres lo hartaron toda la vida y ya está buscando el asilo más barato y lejano del país.',
+    contra: 'Teme que sus propios hijos lo boten en un asilo apenas deje de servirles y defiende el respeto filial.',
+    imparcial: 'Sabe que muchos hijos abandonan a sus padres, pero también hay padres que se lo ganaron a pulso.'
   },
   c_10: {
     favor: 'Acaba de perderlo todo o de cerrar un trato millonario y sabe por experiencia que la pobreza no tiene nada de romántica.',
@@ -1023,9 +1023,9 @@ const PREMISE_CONTEXTS = {
     imparcial: 'Sabe que el cariño dura poco y el miedo cansa, así que alterna ambos según le convenga.'
   },
   c_19: {
-    favor: 'Acaba de descubrir que su "mejor amigo" le tiraba la onda a su pareja y ya no cree en la amistad pura.',
-    contra: 'Tiene un "mejor amigo" al que jura ver como hermano... aunque todos en el bar saben la verdad.',
-    imparcial: 'Sabe que siempre hay uno de los dos que siente algo más, pero se hace el tonto para no arruinar el show.'
+    favor: 'Está furioso porque decisiones de ancianos que ni verán el futuro arruinan la economía de los jóvenes.',
+    contra: 'Ya está viejo o vive de votos de jubilados y defiende que la experiencia vale más que cualquier joven.',
+    imparcial: 'Sabe que los jóvenes tampoco leen propuestas y los viejos votan por miedo, así que da igual.'
   },
   c_20: {
     favor: 'Es precisamente la oveja negra de la familia y teme que lo dejen fuera del testamento.',
@@ -1058,9 +1058,9 @@ const PREMISE_CONTEXTS = {
     imparcial: 'Pregunta primero de qué tamaño es el delito y qué tanto le salpica antes de marcar al 911.'
   },
   c_26: {
-    favor: 'Lo acaban de funar en redes sociales esta mañana y ahora jura que internet arruinó la inteligencia humana.',
-    contra: 'Su fama, dinero y poder existen gracias a las redes sociales, así que las defiende como si fueran oxígeno.',
-    imparcial: 'Sabe que las redes solo amplificaron lo tonta que ya era la gente en la vida real.'
+    favor: 'Le dio dinero a un mendigo ayer y lo vio comprando alcohol en la esquina; hoy no suelta ni un peso.',
+    contra: 'Cree que dar monedas es el único salvavidas de quien no tiene nada y acusa de cruel al que se niega.',
+    imparcial: 'Sabe que dar limosna alivia más la culpa del que da que el hambre del que pide.'
   },
   c_27: {
     favor: 'Alguien publicó algo que lo dejó en ridículo y ahora exige censura inmediata para "proteger a la sociedad".',
@@ -1078,9 +1078,9 @@ const PREMISE_CONTEXTS = {
     imparcial: 'Acepta que un poco de envidia es humana, el problema es cuando te amarga el trago.'
   },
   c_30: {
-    favor: 'Se cansó de vivir rodeado de hipocresía y hoy decidió soltar verdades nucleares aunque nadie le vuelva a hablar.',
-    contra: 'Tiene un secreto tan feo que si se supiera la verdad quedaría destruido esta misma noche.',
-    imparcial: 'Sabe que la verdad sin tacto es crueldad, y la mentira cómoda solo aplaza el golpe.'
+    favor: 'Está harto de esquivar basura y campamentos afuera de su negocio; exige limpiar las calles a la fuerza.',
+    contra: 'Le horroriza tratar a la gente de la calle como basura y acusa a la mesa de clasismo criminal.',
+    imparcial: 'Ve que el gobierno no resuelve la raíz del problema y solo esconde a los pobres cuando hay visitas.'
   },
   c_31: {
     favor: 'Se cree un ejemplo de superación personal y mira por encima del hombro a quien no supo salir adelante.',
@@ -1148,9 +1148,9 @@ const PREMISE_CONTEXTS = {
     imparcial: 'Piensa que casi todos tienen precio, pero algunos se venden por poder o fama en lugar de dinero.'
   },
   c_44: {
-    favor: 'Conoce a demasiados doctores y licenciados con títulos colgados que son pésimas personas.',
-    contra: 'Presume sus diplomas y estatus académico como la única prueba de que es superior a la mesa.',
-    imparcial: 'Sabe que la casa te da valores y la escuela herramientas, pero mucha gente falla en ambas.'
+    favor: 'Vio cómo contratan y perdonan todo a gente guapa y rica mientras aplastan al feo y pobre.',
+    contra: 'Se cree ejemplo de éxito puro y niega que la apariencia o la cuna tengan algo que ver.',
+    imparcial: 'Admite que la belleza y el dinero abren puertas, pero algunos ni así logran sostenerse.'
   },
   c_45: {
     favor: 'Está cansado de líderes tibios que hablan bonito pero no resuelven absolutamente nada.',
@@ -1218,9 +1218,9 @@ const PREMISE_CONTEXTS = {
     imparcial: 'Cree que existen los dos tipos de culpa, pero el miedo a ser descubierto gana por goleada.'
   },
   c_58: {
-    favor: 'Usa cuentas anónimas para decir barbaridades y sabe que el anonimato saca al monstruo real.',
-    contra: 'Asegura que sus valores no dependen de si alguien sabe su nombre o no.',
-    imparcial: 'Basta leer los comentarios anónimos de internet para confirmar qué tan frágil es la civilidad.'
+    favor: 'Si fuera invisible un día, entraría directo a bancos, casas ajenas y cuentas secretas sin dudarlo.',
+    contra: 'Jura que ni siendo invisible robaría o dañaría a nadie porque su moral no depende de las cámaras.',
+    imparcial: 'Sabe que la tentación de ser invisible probaría qué tan falsa es la honestidad de esta mesa.'
   },
   c_59: {
     favor: 'Detesta a los salvadores egocéntricos que ayudan solo para colgarse una medalla moral.',
@@ -1288,9 +1288,9 @@ const PREMISE_CONTEXTS = {
     imparcial: 'Piensa que sin memoria ni testigos mucha gente revelaría lo que siempre reprimió.'
   },
   c_72: {
-    favor: 'Si no hay cámara, aplauso o testigo cerca, casi nadie mueve un dedo por los demás.',
-    contra: 'Conoce gestos silenciosos que nadie grabó ni presumió jamás.',
-    imparcial: 'Sabe que lo bueno sin testigos existe, pero se nota menos porque no hace ruido.'
+    favor: 'Quiere más a su perro o gato que a toda la humanidad junta y dejaría ahogarse a cinco desconocidos.',
+    contra: 'Le parece enfermizo poner a un animal por encima de cinco vidas humanas y exige cordura.',
+    imparcial: 'Sabe que en teoría valen más los humanos, pero en pánico cada quien corre por lo que ama.'
   },
   c_73: {
     favor: 'Admite sin rodeos que ha utilizado contactos, favores y gente para llegar a donde está.',
@@ -1323,14 +1323,44 @@ const PREMISE_CONTEXTS = {
     imparcial: 'Diferencia entre perdonar de palabra por compromiso y soltar de verdad.'
   },
   c_79: {
-    favor: 'En cuanto alguien brilla demasiado, el primer instinto de la mesa es buscarle el defecto o el chisme.',
-    contra: 'Asegura que sabe admirar el triunfo ajeno sin necesidad de rebajarlo.',
-    imparcial: 'Admite que buscarle grietas al triunfador es el deporte favorito de cualquier bar.'
+    favor: 'Le tocó ir aplastado en un vuelo junto a alguien gigante y exige que paguen según el espacio que ocupan.',
+    contra: 'Defiende que cobrar doble es discriminación cruel contra un problema médico o de salud.',
+    imparcial: 'Ve que las aerolíneas cobran hasta por respirar, así que solo buscan otra excusa para exprimir gente.'
   },
   c_80: {
     favor: 'Cree que el egoísmo es la única regla universal y el resto es actuación de teatro.',
     contra: 'Defiende que la humanidad es capaz de nobleza real y no solo de egoísmo maquillado.',
     imparcial: 'Observa la mesa sabiendo que esta noche los tres están actuando para ganar el voto.'
+  },
+  c_81: {
+    favor: 'Sabe que es el oficio más viejo del mundo y prefiere cobrar impuestos antes que fingir moralina.',
+    contra: 'Predica pureza pública aunque a escondidas sea cliente frecuente del servicio.',
+    imparcial: 'Nota que prohibirlo solo deja el negocio en manos de mafias mientras todos miran a otro lado.'
+  },
+  c_82: {
+    favor: 'Vende o consume suscripciones sin pudor y se ríe de quienes trabajan diez horas por menos dinero.',
+    contra: 'Le arde que alguien gane en un mes con fotos lo que él no gana en un año trabajando.',
+    imparcial: 'Observa que unos venden fotos y otros venden su tiempo, pero todos se venden por dinero.'
+  },
+  c_83: {
+    favor: 'Señala que sin clientes no existiría el negocio, pero todos juzgan solo al que vende.',
+    contra: 'Defiende que pagar es un trato entre adultos y culpa al que juzga por pura moralina.',
+    imparcial: 'Nota que la sociedad aplaude al cliente en privado y escupe al vendedor en público.'
+  },
+  c_84: {
+    favor: 'Está harto de que todo el deseo humano se convierta en negocio y mercado.',
+    contra: 'Sabe que la gente no paga solo por sexo, sino por atención, ego y poder.',
+    imparcial: 'Observa que incluso cuando algo es gratis, la gente busca complicarlo por orgullo.'
+  },
+  c_85: {
+    favor: 'Pilla a los más moralistas buscando filtraciones gratis en incógnito cada noche.',
+    contra: 'Jura que nunca ha buscado ni pagado contenido y se ofende como santo de altar.',
+    imparcial: 'Sabe que la piratería de contenido adulto mueve más tráfico que las críticas morales.'
+  },
+  c_86: {
+    favor: 'Ya hizo cuentas y por un millón en efectivo entrega hasta el historial completo del celular.',
+    contra: 'Insiste en que su dignidad no se compra ni con todo el dinero del bar.',
+    imparcial: 'Mira la mesa sabiendo que casi nadie rechazaría un maletín con un millón en silencio.'
   }
 };
 
@@ -1342,11 +1372,13 @@ const CHARACTER_PREMISE_OVERRIDES = {
   'hitler:c_01:contra': 'Hitler perdió el poder absoluto y ahora defiende la democracia desesperado para evitar que otro dictador lo mande al búnker.',
   'mickey:c_10:favor': 'Mickey se quitó los guantes blancos y admite que la magia no paga las demandas: el dinero compra la felicidad y él es dueño de medio mundo.',
   'pabloescobar:c_33:contra': 'Pablo Escobar se opone a legalizar las drogas porque si el Estado las regula, se le cae el monopolio y el negocio del cartel.',
-  'elonmusk:c_26:favor': 'Elon compró la red social para arreglarla, lo funaron por un tuit y ahora jura que las redes destruyeron la capacidad de pensar.',
+  'elonmusk:c_26:favor': 'Elon exige prohibir la limosna callejera porque "arruina la estética urbana" mientras presume comprar satélites.',
   'taylor:c_39:contra': 'Taylor lidera a sus fans para cancelar a cualquiera que la critique y jura que la cultura de la cancelación es justicia poética.',
   'trump:c_03:contra': 'Trump descubrió que sus hoteles necesitan mano de obra barata extranjera y ahora defiende abrir las fronteras como "el mejor trato de la historia".',
   'messi:c_32:favor': 'Messi recuerda sus líos con Hacienda en España y admite en voz baja que si te descuidas, cualquiera intenta pagar menos impuestos.',
-  'cr7:c_42:favor': 'Cristiano jura que la meritocracia es sagrada porque cada abdominal y cada Balón de Oro se los ganó entrenando mientras otros dormían.'
+  'cr7:c_42:favor': 'Cristiano jura que la meritocracia es sagrada porque cada abdominal y cada Balón de Oro se los ganó entrenando mientras otros dormían.',
+  'miakhalifa:c_82:contra': 'Mia ya cobró millones vendiendo contenido y ahora pide prohibir OnlyFans para que no le salga competencia nueva.',
+  'pope:c_81:favor': 'El Papa propone legalizar y cobrar diezmo a los burdeles porque "el Vaticano necesita liquidez urgente".'
 };
 
 const BASE_PREMISES = [
@@ -1358,7 +1390,7 @@ const BASE_PREMISES = [
   'Pena de muerte a políticos corruptos ya.',
   'Las parejas del mismo sexo deben adoptar igual.',
   'La religión ha hecho más daño que bien.',
-  'Cortar con tus padres tóxicos es sano.',
+  'Si tus padres te estorban, déjalos en un asilo y ya.',
   'El dinero sí compra la felicidad.',
   'Nunca le prestes dinero ni a tu mejor amigo.',
   'La cárcel debe ser trabajo forzado, no hotel.',
@@ -1368,18 +1400,18 @@ const BASE_PREMISES = [
   'La eutanasia debería ser un derecho libre.',
   'Las cuotas de género matan la meritocracia.',
   'Es mejor ser temido que ser querido.',
-  'Los amigos del sexo opuesto siempre quieren algo más.',
+  'Los viejos de 80 años no deberían seguir votando.',
   'El hijo problemático también merece herencia igual.',
   'Si pierdes tu billetera, es tu maldita culpa.',
   'Casi todas las ONGs lavan dinero.',
   'El voto universal fue un error.',
   'La lealtad familiar está sobrevalorada.',
   'Si tu amigo delinque grave, lo delatas.',
-  'Las redes sociales nos volvieron imbéciles.',
+  'Debería prohibirse dar limosna a vagabundos en la calle.',
   'La censura hace falta cuando la gente abusa.',
   'Nadie cambia, solo aprende a fingir mejor.',
   'El éxito de tu amigo siempre da envidia.',
-  'Mejor una verdad brutal que una mentira cómoda.',
+  'Los mendigos y adictos deberían ser sacados a la fuerza de la ciudad.',
   'Los pobres siguen pobres por malas decisiones.',
   'Si pudieras evadir impuestos sin castigo, lo harías.',
   'Todas las drogas deberían ser legales.',
@@ -1393,21 +1425,21 @@ const BASE_PREMISES = [
   'Perdonar al que te destruyó es ser débil.',
   'La meritocracia es un cuento para conformistas.',
   'Todo el mundo tiene un precio.',
-  'La educación en casa vale más que un título.',
+  'La gente fea y pobre la tiene mil veces más difícil y punto.',
   'Un líder cruel efectivo vale más que diez amables.',
   'Todos en esta mesa solo ven por sí mismos.',
   'Solo eres buena persona porque te están viendo.',
   'Todos aquí han deseado que alguien desaparezca.',
   'Sin ley, la mitad de esta mesa robaría hoy.',
   'Todos gozan en secreto cuando cae alguien que odian.',
-  'Si pudieras borrar a alguien sin castigo, lo harías.',
+  'Si pudieras matar a alguien sin castigo, lo harías.',
   'La compasión se acaba cuando llega la cuenta.',
   'Nadie llora de verdad por desconocidos.',
   'Con poder absoluto un día, abusarías de él.',
   'La envidia mueve al mundo más que el amor.',
   'Todo el mundo ha fantaseado con vengarse sin piedad.',
   'La culpa es solo miedo a que te cachen.',
-  'Si nadie supiera tu nombre, serías un monstruo.',
+  'Si fueras totalmente invisible un día, cometerías delitos.',
   'Ayudar a otros es solo para sentirte superior.',
   'La empatía solo existe con quien te cae bien.',
   'Todos han pensado en lastimar a alguien cercano.',
@@ -1421,15 +1453,21 @@ const BASE_PREMISES = [
   'Nadie ayuda sin esperar algo a cambio.',
   'Obedeces las reglas por cobardía, no por virtud.',
   'Sin memoria ni consecuencias, harías cosas horribles.',
-  'Nadie es bueno cuando nadie está mirando.',
+  'Salvarías a tu mascota antes que a cinco desconocidos.',
   'Todos hemos usado a alguien sabiéndolo perfectamente.',
   'Nadie quiere igualdad, todos quieren estar arriba.',
   'La venganza sí da paz cuando el daño fue grave.',
   'Si oyeras lo que piensan de ti, quedarías solo.',
   'Nadie es inocente, solo faltó tentación.',
   'Perdonar es mentira, solo archivas el rencor.',
-  'Cuando alguien triunfa, primero le buscas el defecto.',
-  'La humanidad es egoísta, solo cambia qué tan bien actúa.'
+  'Los obesos deberían pagar doble en aviones y hospitales.',
+  'La humanidad es egoísta, solo cambia qué tan bien actúa.',
+  'La prostitución debería ser legal y pagar impuestos.',
+  'Vender contenido en OnlyFans es un trabajo igual de digno que cualquiera.',
+  'Quien paga por sexo es igual o peor que quien lo vende.',
+  'Si el sexo fuera sin tabúes, nadie pagaría por compañía.',
+  'El que critica OnlyFans es el primero que busca el link gratis.',
+  'Cualquier persona vendería su intimidad por un millón en la mesa.'
 ];
 
 const PREMISE_ID_BY_TEXT = new Map(
