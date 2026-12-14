@@ -62,7 +62,7 @@ const dom = {
   inputCode: document.getElementById('input-room-code'),
   btnCreateRoom: document.getElementById('btn-create-room'),
   btnJoinRoom: document.getElementById('btn-join-room'),
-  btnOpenRulesLobby: document.getElementById('btn-open-rules-lobby'),
+  btnOpenRules: document.getElementById('btn-open-rules'),
 
   // Waiting
   waitingLayout: document.querySelector('.waiting-layout'),
@@ -86,7 +86,6 @@ const dom = {
   hudRoundLabel: document.getElementById('hud-round-label'),
   hudPhaseBadge: document.getElementById('hud-phase-badge'),
   hudScoreboard: document.getElementById('hud-scoreboard'),
-  btnOpenRulesGame: document.getElementById('btn-open-rules-game'),
   btnOpenPenalty: document.getElementById('btn-open-penalty'),
   btnOpenDeckGame: document.getElementById('btn-open-deck-game'),
   gameDeckRemaining: document.getElementById('game-deck-remaining'),
@@ -1414,13 +1413,11 @@ function bindEvents() {
     }
   });
 
-  // Reglas (Lobby + Partida)
-  const openRules = () => {
+  // Reglas (icono en barra superior)
+  dom.btnOpenRules?.addEventListener('click', () => {
     AudioFX.playClick();
     dom.modalRules.classList.remove('hidden');
-  };
-  dom.btnOpenRulesLobby?.addEventListener('click', openRules);
-  dom.btnOpenRulesGame?.addEventListener('click', openRules);
+  });
   dom.btnCloseRulesModal?.addEventListener('click', () => {
     AudioFX.playClick();
     dom.modalRules.classList.add('hidden');
